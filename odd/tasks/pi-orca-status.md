@@ -79,6 +79,8 @@ pi's reporter drops a status that stringifies identically to the previous one
 (`dist/modes/interactive/program-status-reporter.js:96-99`), and its cache holds the pre-wrapper value: the wrapper sends the
 corrected value once and does not rely on echoing the same payload.
 
+**S7b — Revert rule.** The correction is not finished at settle. When the rollup transitions from non-empty to empty, the extension republishes the last honest terminal state, so a row cannot sit at `working` with nothing pending. Four guards, all mandatory: (1) revert only a state this extension wrote — a newer host status always wins; (2) never revert a genuine `error`; (3) publish through the same seam, so `app` and every other field stay untouched; (4) if the terminal state was never corrected, do nothing.
+
 **S8 — Fail-open.** Any failure (missing channel, changed payload shape, unexpected exception)
 results in passing the original status through unchanged. The package must never break or
 slow a session. No blocking work on the turn path; any timer is `unref()`ed.
@@ -131,7 +133,7 @@ unverified, so they are a separate investigation with its own evidence, not a ph
 gentle-shell home is contradicted; the no-op path therefore has a real coexistence problem, not a
 theoretical one.
 
-**Q13 — Revert trigger. OPEN, owner decision.** The wrapper can publish `working` at settle, but nothing fires when the last subagent or job ends: pi's reporter handles only `agent_start`, `message_end`, `compaction_start`, `compaction_end`, `agent_settled` and `session_info_changed`, and it drops a payload identical to the previous one. Without a revert trigger the row stays `working` until the next turn, which is a new defect replacing the old one.
+**Q13 — Revert trigger. DECIDED (D12).** The wrapper can publish `working` at settle, but nothing fires when the last subagent or job ends: pi's reporter handles only `agent_start`, `message_end`, `compaction_start`, `compaction_end`, `agent_settled` and `session_info_changed`, and it drops a payload identical to the previous one. The rollup's own transition to empty is therefore the trigger, under the four guards of S7b.
 
 **Q14 — Environment prerequisites. OPEN.** T6 reads a live `last-status.db`, and this install is incomplete (3542 of 7291 unpacked files missing); T7 needs a clean gentle-shell home this machine does not have. No task currently owns either gap.
 
@@ -158,7 +160,7 @@ file stays the execution ledger (specs, tasks, log).
       never mutated and `clear` passes through untouched.
 - [ ] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
       payload shapes.
-- [ ] T4 — Settle rule and precedence (S7), including the genuine-`error` case.
+- [ ] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
 - [ ] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
 - [ ] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
       GREEN procedures documented with their commands.
