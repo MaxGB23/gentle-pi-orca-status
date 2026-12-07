@@ -165,8 +165,8 @@ file stays the execution ledger (specs, tasks, log).
 - [ ] T7 — Publish: npm with `pi-package`, tag, and install instructions verified on a clean
       gentle-shell home.
 - [ ] T8 — Draft the upstream issue from S12 for the owner's approval.
-- [ ] J1 — Judge this plan with `funky-judge` before the first source write: `PAIR`, two blind judges,
-      questions enumerated by the parent, adjudication recorded in this file. Runs on the frozen plan.
+- [x] J1 — Judge this plan with `funky-judge` before the first source write: `PAIR`, two blind judges,
+      questions enumerated by the parent, adjudication recorded in this file. Round 1 at `5d54acb`, round 2 at `f5d9371`; adjudication in `odd/tasks/plan-verification.md` L10-L12; corrections closed at `9fb49cf`.
 - [ ] J2 — Re-run the judge checkpoint on the plan as frozen for the first pull request, and record
       which findings won and which lost.
 - [ ] J3 — Closing audit when every `T*` row above is `done`, before the release.
