@@ -117,10 +117,11 @@ projector's state mapper returns `null` for `done` and `error`, dropping them. N
 `isRowHoldingChild` is **not** an identifier in the shipped build (module-local names are mangled);
 the behaviour above was read from the bundled projector instead.
 
-**Q3 — Phase 2 scope. BLOCKED.** Per-child records cannot come from pi's OSC path: `ProgramStatus`
-is `{ state, app?, kind?, message? }` only, `program-status.js` states "Only the root record is
-supported", and there is no `id`, no `progress` and no `title` to send. Per-child rows would need a
-different channel or an Orca-side change — a decision, not an implementation detail.
+**Q3 — Phase 2 scope. DECIDED: out of scope until it has its own evidence (D11).** Per-child records
+cannot come from pi's OSC path: `ProgramStatus` is `{ state, app?, kind?, message? }` only,
+`program-status.js` states "Only the root record is supported", and there is no `id`, no `progress` and
+no `title` to send. The alternatives — Orca's private hooks, or writing to the store directly — are
+unverified, so they are a separate investigation with its own evidence, not a phase of this plan.
 
 **Q4 — Plain pi under Orca. ANSWERED, and the answer is "it interferes".** Orca's managed
 `orca-agent-status.ts` **is** installed in this pi home (`~/.pi/agent/extensions`, header

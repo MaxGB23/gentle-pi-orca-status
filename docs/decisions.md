@@ -13,6 +13,8 @@ Short records of what was rejected, so the reasoning is not re-litigated later. 
 | D7 | Five reference docs | PRD + user stories + use cases + ADR per decision | Every doc must answer a question someone asks twice, for a different reader or at a different moment. Stories live as a scenarios table; decisions live in one file. The claim audit is the sixth file and is a record, not a reference doc. | 2026-12-06 |
 | D8 | Report `herdr:busy` ignoring jobs as an upstream issue | Fix it locally and stay silent | It is a real gentle-shell defect that also affects herdr users, and it is not the niche feature. An issue costs nothing and does not require a PR. | 2026-12-06 |
 | D9 | Name `gentle-pi-orca-status` | `pi-orca-status` | In plain pi the package cannot do anything (no job registry, no busy channels), so the name must prevent that install. `gentle-pi-` names the actual dependency. | 2026-12-06 |
+| D10 | Claim support for **Orca 1.4.x**, with 1.4.292 as the evidence build | Pin the floor to 1.4.274 | No line citation from 1.4.274 can be reproduced on this machine: its sources are absent. A number in a requirements line is a promise, and the promise has evidence only for the build the citations were read from. | 2026-12-07 |
+| D11 | Phase 2 (per-child records) is **out of scope until it has its own evidence** | Implement it from the protocol description | pi's emitter carries the root record only (`ProgramStatus` has no `id`, no `progress`), so per-child rows cannot come from the OSC path. Any alternative channel is unverified, and an unverified channel is not a plan. | 2026-12-07 |
 
 ## Notes on the two decisions most likely to be revisited
 

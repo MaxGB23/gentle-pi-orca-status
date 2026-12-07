@@ -5,11 +5,13 @@ can be checked against reality in minutes instead of re-deriving the whole inves
 
 Verified on **2026-12-06** against: Orca 1.4.274 (Windows), pi 1.8.0, gentle-pi 5.1.0.
 
-**Re-verified on 2026-12-07 against the builds installed on this machine:** Orca **1.4.292**
-(desktop; the 1.4.274 daemon-host profile still exists but ships no `out/shared` sources), pi
-**1.8.0** (unchanged), gentle-pi **5.1.0-main.a71b949fc184** (a locally packed main tarball, not the
-npm 5.1.0 release). Where the two Orca builds differ, the rows below cite 1.4.292 and say so.
-`docs/claim-audit.md` carries the full per-claim record, including what remains unverifiable.
+**Supported floor: Orca 1.4.x.** The rows below were re-read on **2026-12-07** from the build installed on
+this machine, **1.4.292**, and that build is the only one whose line numbers are reproducible here: the
+1.4.274 daemon-host profile still exists but ships no `out/shared` sources. 1.4.274 is the build the
+original investigation read and is kept as history, not as a promise. pi **1.8.0** is unchanged, and
+gentle-pi is **5.1.0-main.a71b949fc184**, a locally packed main tarball rather than the npm 5.1.0
+release. `docs/claim-audit.md` carries the full per-claim record, including the five Orca sources this
+install cannot supply.
 
 ## Orca: row state
 
