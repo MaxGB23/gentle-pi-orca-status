@@ -107,13 +107,15 @@ shipping the niche feature.
 ## Open questions
 
 **Q1 — Ordering. ANSWERED, and the premise was wrong.** There is no race. pi awaits the extension
-runner before it emits to the public bus (`core/agent-session.js:761-762`), and the status reporter is
+runner before it emits to the public bus (`dist/core/agent-session.js:761-762`), and the status reporter is
 a public listener, so a correction published *on* `agent_settled` is always overwritten by pi's own
 `done`. Deterministic ordering, not a measurement: only a wrapper at the seam can win. What still
 needs a run is delivery, not ordering — see the emission gate in Q4's note.
 
-**Q2 — Row-holding children. ANSWERED.** `working` and `waiting` keep a row non-terminal; the
-projector's state mapper returns `null` for `done` and `error`, dropping them. Note that
+**Q2 — Row-holding children. ANSWERED.** The rollup predicate that holds a row open tests
+`working` and `waiting`; the projector's state mapper returns `working`, `blocked` or `idle` and
+`null` for `done` and `error`, which drops them. Note these are two different state sets: the
+subagent snapshot enum has no `done` or `error`, so the mapper is not reading snapshot records. Note that
 `isRowHoldingChild` is **not** an identifier in the shipped build (module-local names are mangled);
 the behaviour above was read from the bundled projector instead.
 
@@ -128,6 +130,10 @@ unverified, so they are a separate investigation with its own evidence, not a ph
 `@orca-managed-pi-extension`) and pi compiled it. The earlier claim that it never loads in a
 gentle-shell home is contradicted; the no-op path therefore has a real coexistence problem, not a
 theoretical one.
+
+**Q13 — Revert trigger. OPEN, owner decision.** The wrapper can publish `working` at settle, but nothing fires when the last subagent or job ends: pi's reporter handles only `agent_start`, `message_end`, `compaction_start`, `compaction_end`, `agent_settled` and `session_info_changed`, and it drops a payload identical to the previous one. Without a revert trigger the row stays `working` until the next turn, which is a new defect replacing the old one.
+
+**Q14 — Environment prerequisites. OPEN.** T6 reads a live `last-status.db`, and this install is incomplete (3542 of 7291 unpacked files missing); T7 needs a clean gentle-shell home this machine does not have. No task currently owns either gap.
 
 ## Reference docs
 
@@ -202,7 +208,8 @@ binary diagrams (mermaid, so diffs stay reviewable).
 **L9 (owner, verbatim, 2026-12-07):** "la idea es dejar el plan lo mas pulido posible, tenemos una
 skill de funky judge, la cual sirve para juzgar planes y afirmaciones en implementaciones, pero
 antes, quiero que delegues varias exploraciones a buscar que todo sea veridico, despues que todos los
-docs estén verificados con evidencia de exploraciones, ya ahi podemos lanzar jueces sobre el plan".
+docs estén verificados con evidencia de exploraciones, ya ahi podemos lanzar jueces sobre el plan, te
+parece bien mi estrategia, o quieres comentarme algo antes?"
 
 **L10 (owner decisions, verbatim labels, 2026-12-07):** "Verificar, corregir, mover y congelar" and
 "Decidir cuando llegue la evidencia".

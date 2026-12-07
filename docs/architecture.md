@@ -56,7 +56,7 @@ flowchart LR
 1. Turn ends → pi publishes `done`.
 2. The wrapper sees a terminal state and a non-empty rollup.
 3. It publishes `working` with `msg` naming the counts.
-4. The row stays `working` until the last subagent or job ends; then the next settle is honest.
+4. The row stays `working` while the rollup is non-empty. **Gap, undecided (Q13):** nothing fires when the last subagent or job ends. pi's reporter reacts only to turn lifecycle events and drops a payload identical to the previous one, so without an explicit revert trigger the row can remain `working` until the next turn. The revert mechanism is an open owner decision, not an implementation detail.
 
 Ordering matters and is deterministic, not racy: pi awaits the extension runner before it emits to the
 public bus, and the status reporter is a public listener. A correction published *on* `agent_settled`
@@ -67,7 +67,7 @@ design is a wrapper and not a subscriber.
 
 | Alternative | Why rejected |
 |---|---|
-| Orca plugin | No plugin API method sets a row state: the host exposes 17 methods, and the only one touching agents is the read-only `agents.list`. |
+| Orca plugin | No plugin API method sets a row state: the host exposes 18 methods, and the only one touching agents is the read-only `agents.list`. |
 | Own OSC emitter | Duplicates a path that already works, and risks fighting the reporter. |
 | Persistent job store | Jobs die at session end, so persistence buys history, not status. |
 | Upstream patch to pi | Shipped behaviour is correct for plain pi; the gap is gentle-shell's. |

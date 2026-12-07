@@ -65,7 +65,7 @@ stateDiagram-v2
 ## Edge cases
 
 - [ ] A genuine `error` must survive untouched, even with jobs running.
-- [ ] `clear` passes through, so the extension cannot strand a stale record.
+- [ ] `clear` passes through, but that is not immunity: pi-tui writes `clear` at stop and re-emits the stored status on start, so a corrected `working` can be replayed into a fresh session. The extension must not treat `clear` as a reset it does not get.
 - [ ] With no gentle-shell channels (plain pi), behaviour is identical to pi alone.
 - [ ] In a child process (`GENTLE_PI_AGENTS_CHILD=1`) the extension does nothing: the child has no
       terminal and no row.

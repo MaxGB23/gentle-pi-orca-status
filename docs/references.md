@@ -18,8 +18,8 @@ install cannot supply.
 | Claim | Evidence |
 |---|---|
 | The row accepts exactly `working`, `blocked`, `waiting`, `done` | `resources/app.asar.unpacked/out/shared/agent-status/contracts/agent-status-types.js:17`, guard at `:123` returns `null` for anything else |
-| A second enumeration validates the same set | The zod object schema with `state: z.enum(['working','blocked','waiting','done'])` exists, read from the minified bundle `out/main/chunks/main-startup-*.js`. The cited `workspace-session-sleeping-agents.js` has no payload on this install, so line 80 is unverifiable |
-| Plugin authors see the same closed set | `resources/plugins/declarative/orca.d.ts:113,126` (`:106` is `shell.openExternal`) |
+| A second validation of the same set | A second schema exists inside bundled code: `out/main/chunks/main-startup-*.js` (minified) carries `state: t.hx(['working','blocked','waiting','done'])`. Honest limits: the bundled helper is not literally `z.enum`, no readable file in this install contains a zod enum over these states, and the cited `workspace-session-sleeping-agents.js:80` has no payload anywhere, so that line cannot be shown |
+| Plugin authors see the same closed set | `resources/plugins/declarative/orca.d.ts:113,126`. Unrelated to this claim: `:106` is the doc comment for `shell.openExternal`, whose key sits at `:107`. |
 | Extra dimensions exist as fields, not states | `workingMode`, `mainAgent.outcome` (`success\|failure\|cancellation\|superseded\|interruption\|unconfirmed`), `interrupted`, `sessionBoundary` |
 
 ## Orca: OSC 7501
@@ -31,7 +31,7 @@ install cannot supply.
 | Probe/response is installed, which is why pi's reports get past pi-tui's gate | `out/main/chunks/node-daemon-startup-*.js:79`: replies `?:states=idle,working,done,blocked,error:kinds=permission,question,auth` (ST-terminated), and only when the probe body is exactly `?` and `shouldReply() !== false`. No `terminal-screen-projection-*` chunk exists in 1.4.292 |
 | Record ids are path-like (`a/b`) with a depth cap of 8 | `out/shared/program-status/protocol.js:62-68` (`id.split('/')` inside `isValidId`), cap `MAX_ID_DEPTH = 8` at `:30`. This validates an id; it does not state the record hierarchy |
 | The payload Orca stores is projector output, not hook output | `records.descendants()` and the `subagents[]` builder both exist, but only inside the minified bundle `out/main/main-runtime.js:443`. `out/shared/program-status/agent-status-projector.js` has no payload on this install, so lines 118 and 166-186 are unverifiable, and no identifier named `isRowHoldingChild` exists in the build |
-| Which child states keep a row non-terminal | `out/main/main-runtime.js:443`: `working` and `waiting` are kept; the state mapper returns `null` for `done` and `error`, which drops them |
+| Which child states keep a row non-terminal | `out/main/main-runtime.js:443`: the rollup predicate that holds a row open tests `working` and `waiting`; the projector's state mapper returns `working`, `blocked` or `idle` and `null` for `done` and `error`, which drops them. Note these are two different state sets: the subagent snapshot enum has no `done` or `error`, so the mapper is not reading snapshot records |
 | Projector comment: "async children outlive a finished turn (pi-subagents)" | **Not present in any shipped artifact**: zero hits across the whole `app.asar` and all 3749 present unpacked files. Bundled regions have their comments stripped, so the quote is not re-verifiable |
 | On local panes the OSC report is carried *beside* a row and never decides row state | Semantics confirmed, comment unverifiable: `facet.js` has no payload on this install, but the projector returns the facet on its own channel and the facet only refines `blocked` (supplies `kind: 'auth'`) without changing `state` |
 | **But rows do exist for gentle-shell panes in this setup** | Live read of `last-status.db` on 2026-12-06: four rows, `agentType: "gentle-shell"`, `payload` shaped by the projector. Not re-measured on 2026-12-07, so treat it as `needs-runtime-run` until `docs/verification.md` reproduces it. The runtime is daemon-hosted (`ORCA_RUNTIME_SOURCE_ID`, `ORCA_AGENT_HOOK_NODE` under `daemon-host-profiles`), where the renderer owns status |
@@ -43,19 +43,19 @@ install cannot supply.
 
 | Claim | Evidence |
 |---|---|
-| pi emits OSC 7501 and maps `agent_start`→`working`, and `agent_settled`→ the settled run result | `pi-coding-agent/dist/modes/interactive/program-status-reporter.js:32-36,45-50,67-69`: `restingStatus = runResult`, so a settled turn can also publish `error` |
+| pi emits OSC 7501 and maps `agent_start`→`working`, and `agent_settled`→ the settled run result | `pi-coding-agent/dist/modes/interactive/program-status-reporter.js:31-80` (the whole event switch: `agent_start`, `message_end`, `compaction_start`, `compaction_end`, `agent_settled`, `session_info_changed`; `agent_settled` sets `restingStatus = runResult`, so a settled turn can also publish `error`), dedupe at `:96-99` |
 | The emission gate is in pi-tui: probe reply, or `PI_PROGRAM_STATUS=1` | `pi-tui/dist/terminal.js:97-98,212-214` |
 | gentle-pi declares the app identity | `lib/gentle-shell-launcher.ts:1249` (`PI_PROGRAM_STATUS_APP: "gentle-shell"`) |
 | gentle-pi wraps `setProgramStatus` to stamp `app`, never the state | `extensions/gentle-program-identity.ts:8-17`; child guard at `:41`. When `state` is `clear` it stamps no `app` |
-| The extension notification order decides the design | `core/agent-session.js:761-762`: extensions are awaited first, then the public bus emits, where the status reporter listens. A publish-on-event correction is always overwritten; only a wrapper at the seam wins |
-| `agent_before_settle` is the actionable pre-settle hook | `core/extensions/types.d.ts:825-827,1260`; `agent_settled` is notification-only |
+| The extension notification order decides the design | `dist/core/agent-session.js:761-762`: extensions are awaited first, then the public bus emits, where the status reporter listens. A publish-on-event correction is always overwritten; only a wrapper at the seam wins |
+| `agent_before_settle` is the actionable pre-settle hook | `dist/core/extensions/types.d.ts:825-827,1260`; `agent_settled` is notification-only |
 | The reporter dedupes by payload | `program-status-reporter.js:96-99` returns early when the new status stringifies identically to the last one, and the cache holds the pre-wrapper status |
 
 ## gentle-pi: pending work
 
 | Claim | Evidence |
 |---|---|
-| `herdr:busy` is computed from the subagent task store only | `lib/herdr-busy.ts:29-45`; computed at `extensions/gentle-agents.ts:2502`, emitted at `:2504` and `:2507` |
+| `herdr:busy` is computed from the subagent task store only | `lib/herdr-busy.ts:29-45`; computed at `extensions/gentle-agents.ts:2502`, emitted at `:2498`, `:2504`, `:2506`, `:2507` and `:3712` (channel constant `HERDR_BUSY_CHANNEL = "herdr:busy"` at `lib/herdr-busy.ts:10`) |
 | Jobs are absent from that channel, not invisible to herdr | They reach `gentle-pi:herdr-desktop:jobs` (`extensions/gentle-agents.ts:1328`), so the upstream defect is channel-specific |
 | Job model is `command \| monitor`, statuses `running \| exited \| stopped \| failed` | `lib/background-jobs.ts:101-105` |
 | Job records are memory-only | `lib/background-jobs.ts:151` (`new Map<string, JobRecord>()`; `:150` is the factory) |
