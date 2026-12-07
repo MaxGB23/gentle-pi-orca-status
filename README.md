@@ -1,0 +1,65 @@
+# gentle-pi-orca-status
+
+Orca keeps painting a gentle-shell pane as `done` at the moment the turn ends, even when a
+background subagent, a background job or a CI wait is going to resume that session. This package
+corrects the row: it keeps a session non-terminal while real work is pending, and it names the
+counts.
+
+It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
+
+**Status: planning.** No repository yet, nothing published. The execution ledger is
+`odd/tasks/pi-orca-status.md`; the reference docs are listed below.
+
+## Quick path (planned)
+
+1. `pi install npm:gentle-pi-orca-status` — or `git:github.com/<owner>/gentle-pi-orca-status`.
+2. Restart the session. The extension installs the wrapper from a `ui.setWidget`/`setHeader`/`custom`
+   factory — `session_start` hands no terminal — and it must load after gentle-pi's own extension so it
+   wraps the identity stamp rather than being wrapped by it.
+3. Start a background subagent or a background job, let the turn end.
+4. Look at the pane row in Orca: it must stay `working` with a count, not `done`.
+
+## The change in one table
+
+| Situation (today) | Row today | Row with this package |
+|---|---|---|
+| Turn ends, background subagent still running | `done` | `working` + "1 subagent" |
+| Turn ends, background job or CI wait still running | `done` | `working` + "1 job" |
+| A dialog is open | `blocked` → `waiting` | unchanged |
+| Turn ends, nothing pending | `done` | `done` (unchanged) |
+| The turn failed | `done` + failure outcome | unchanged (never suppressed) |
+
+## Requirements
+
+- **gentle-shell / gentle-pi >= 5.1.0.** The job registry and the busy channels only exist there. The
+  build verified on 2026-12-07 is `5.1.0-main.a71b949fc184`, a locally packed main tarball, so the
+  `5.1.0` floor is asserted by the documents and not yet by a released artifact.
+- **Orca 1.4.x** parsing OSC 7501. Verified against 1.4.292 on Windows; the original investigation read
+  1.4.274, whose sources are no longer present on this machine.
+- In **plain pi** this package is a deliberate no-op: `pi` core has no job subsystem, so there is
+  nothing to roll up. It does not fail, it just does nothing.
+
+## What it does not do
+
+- It does not add a fifth agent state; Orca validates a closed set of four.
+- It does not set a row state directly: no Orca plugin API method can, and the only writer on the row
+  path is the OSC report Orca already parses.
+- It does not persist job history; gentle-shell keeps jobs in memory only.
+- It does not change anything about herdr.
+
+## Docs
+
+| Doc | Answers |
+|---|---|
+| [docs/state-model.md](docs/state-model.md) | Which state is published for each input, and in what precedence. |
+| [docs/architecture.md](docs/architecture.md) | Where the extension sits in the status path, and why there. |
+| [docs/verification.md](docs/verification.md) | How to prove RED and GREEN by reading Orca's own database. |
+| [docs/references.md](docs/references.md) | Every version-bound claim, with path and line. |
+| [docs/decisions.md](docs/decisions.md) | What was rejected, and why. |
+| [docs/claim-audit.md](docs/claim-audit.md) | The 2026-12-07 verification record: every claim, its verdict, and what remains unverifiable. |
+
+## Non-affiliation
+
+Not affiliated with Stably (Orca) or with Gentle Programming (gentle-shell, gentle-pi). It relies
+on Orca's public OSC 7501 parsing and on internal event channels of gentle-pi, which may change
+without notice.

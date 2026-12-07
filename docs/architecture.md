@@ -1,0 +1,83 @@
+# Architecture
+
+The extension is a **single interception point** in an existing path. It does not add a transport,
+a daemon or a plugin: gentle-shell already emits program status, and Orca already parses it. What is
+missing is the settle decision.
+
+## The path today
+
+```mermaid
+flowchart LR
+  L[pi lifecycle events] --> R[program-status-reporter]
+  R --> S["Terminal.setProgramStatus"]
+  G["gentle-program-identity<br/>(gentle-pi)"] -.wraps.-> S
+  S -->|OSC 7501| T[terminal / PTY]
+  T --> O[Orca OSC scanner]
+  O --> P["agent-status-projector"]
+  P --> D[(last-status.db row)]
+```
+
+`gentle-pi` already wraps `setProgramStatus`, but only to stamp `app: "gentle-shell"`. It never
+touches `state`. That is exactly the seam this package needs.
+
+## Where this package sits
+
+```mermaid
+flowchart LR
+  subgraph proc["pi / gentle-shell process"]
+    E[gentle-pi-orca-status]
+    B["herdr:busy"] --> E
+    J["gentle-ai:jobs-sidebar"] --> E
+    F["presence/*.header.json"] --> E
+    E -->|wrap, then correct| S["Terminal.setProgramStatus"]
+  end
+  S -->|OSC 7501| T[PTY] --> O[Orca] --> D[(row)]
+```
+
+## Components
+
+| Part | Responsibility | Notes |
+|---|---|---|
+| Wrapper | Intercept every `setProgramStatus` call | Same technique gentle-pi uses; the `Terminal` method is typed, but it is reachable only from a `ui.setWidget`/`setHeader`/`custom` factory (`tui.terminal`), never from `session_start`. It must be installed after gentle-pi's own extension, because the last installer is outermost. |
+| Rollup | Count pending work from three sources | Counters, not booleans; defensive parsing. |
+| Decider | Apply the precedence table | Only touches terminal transitions. |
+| Publisher | Forward the possibly-corrected status | Preserves `app`; no new fields. |
+
+## Sequences
+
+**Failure case today (RED)**
+
+1. Turn ends → pi publishes `done` because `agent_settled` fired.
+2. A background subagent keeps working.
+3. Orca shows `done`. The user believes the session finished.
+
+**Failure case with this package (GREEN)**
+
+1. Turn ends → pi publishes `done`.
+2. The wrapper sees a terminal state and a non-empty rollup.
+3. It publishes `working` with `msg` naming the counts.
+4. The row stays `working` until the last subagent or job ends; then the next settle is honest.
+
+Ordering matters and is deterministic, not racy: pi awaits the extension runner before it emits to the
+public bus, and the status reporter is a public listener. A correction published *on* `agent_settled`
+is therefore always overwritten by pi's own `done`. Only a wrapper at the seam wins — this is why the
+design is a wrapper and not a subscriber.
+
+## Why this shape
+
+| Alternative | Why rejected |
+|---|---|
+| Orca plugin | No plugin API method sets a row state: the host exposes 17 methods, and the only one touching agents is the read-only `agents.list`. |
+| Own OSC emitter | Duplicates a path that already works, and risks fighting the reporter. |
+| Persistent job store | Jobs die at session end, so persistence buys history, not status. |
+| Upstream patch to pi | Shipped behaviour is correct for plain pi; the gap is gentle-shell's. |
+
+## Scenarios
+
+| Scenario | Pending source | Expected row after the turn |
+|---|---|---|
+| Orchestrator delegates two subagents and ends the turn | `herdr:busy` | `working` + "2 subagents" |
+| Long build or test suite started with a background job | `gentle-ai:jobs-sidebar` | `working` + "1 job" |
+| CI watched with a wait command | jobs (`kind: command`) | `working` + job label |
+| Session blocked on a permission dialog | host `blocked` | unchanged |
+| Nothing pending | — | `done` |

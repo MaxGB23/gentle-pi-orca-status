@@ -1,0 +1,25 @@
+# Decisions
+
+Short records of what was rejected, so the reasoning is not re-litigated later. Append-only.
+
+| # | Decision | Rejected alternative | Reason | Date |
+|---|---|---|---|---|
+| D1 | A pi extension, installed with `pi install` | An Orca plugin | An Orca plugin cannot set an agent's row state; only hook providers and OSC write state. Closed enum of four. | 2026-12-06 |
+| D2 | Use OSC 7501, the public spec | Orca's `ORCA_AGENT_HOOK_*` protocol | The hook protocol is private (env file, token, undocumented events) and Orca's managed hook extension *is* installed in this pi home (`~/.pi/agent/extensions/orca-agent-status.ts`, verified 2026-12-07), so depending on it would couple the package to a channel that already competes with the row. OSC is public, already emitted, already parsed. | 2026-12-06 |
+| D3 | Correct at the `setProgramStatus` seam | Ship an independent emitter | The path already works; a second emitter would duplicate it and could fight pi's reporter. | 2026-12-06 |
+| D4 | Preserve `status.app` exactly | Publish under a new app id | Changing `app` changes Orca's `agentType`; a gentle-shell pane must stay `gentle-shell`. | 2026-12-06 |
+| D5 | No upstream pull request | PR to gentle-pi | Owner constraint: Orca support is a niche, not something the upstream project should carry. An issue may still be filed for the genuine defect in D8. | 2026-12-06 |
+| D6 | One repository, one package | Monorepo with a future Orca plugin | One maintainer, one behaviour. A second artifact gets its own repo and its own name. | 2026-12-06 |
+| D7 | Five reference docs | PRD + user stories + use cases + ADR per decision | Every doc must answer a question someone asks twice, for a different reader or at a different moment. Stories live as a scenarios table; decisions live in one file. The claim audit is the sixth file and is a record, not a reference doc. | 2026-12-06 |
+| D8 | Report `herdr:busy` ignoring jobs as an upstream issue | Fix it locally and stay silent | It is a real gentle-shell defect that also affects herdr users, and it is not the niche feature. An issue costs nothing and does not require a PR. | 2026-12-06 |
+| D9 | Name `gentle-pi-orca-status` | `pi-orca-status` | In plain pi the package cannot do anything (no job registry, no busy channels), so the name must prevent that install. `gentle-pi-` names the actual dependency. | 2026-12-06 |
+
+## Notes on the two decisions most likely to be revisited
+
+**D2.** If Orca ever requires a hook row before OSC is honoured, the fallback is the managed
+extension path: the same protocol Orca writes into `~/.pi/agent/extensions`. It is private API and
+would be a last resort, not a preference.
+
+**D5.** The no-PR rule is about scope, not about quality: nothing in the design needs upstream
+changes. If gentle-pi ever exposes the busy rollup as a supported API, this package can shrink to a
+few lines — that would be the moment to reconsider.
