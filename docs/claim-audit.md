@@ -103,7 +103,7 @@ Citation accuracy is reported here because every row is version-mismatched again
 
 | Claim | Verdict | Evidence |
 |---|---|---|
-| 6 docs = 358 lines (58/78/69/68/60/25); ledger 177 lines / 12030 bytes | `CONFIRMED` | `wc -l` reproduces every number; `58+78+69+68+60+25 = 358` |
+| 6 docs measured 358 lines (58/78/69/68/60/25) and the ledger 177 lines / 12030 bytes, **at 2026-12-06, before the corrections** | `CONFIRMED` | `wc -l` reproduced every number at that moment. The files have grown since: the correction pass and this audit added lines, so the figures describe the staging tree, not the repository today |
 | 2 mermaid diagrams in architecture, 1 in state-model, all inline, no image binaries | `CONFIRMED` | Fenced blocks counted and balanced; no binary references in any file |
 | Nothing else to migrate | `CONFIRMED` | `find` reports 6 files and one subdirectory |
 | The source is untracked, nothing staged | `CONFIRMED` | `git status --porcelain` reports `??` for all 7 paths; `git ls-files` is empty |
