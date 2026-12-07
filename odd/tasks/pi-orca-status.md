@@ -76,7 +76,7 @@ host set it and change only `state` and `msg`. A gentle-shell pane must keep app
 rollup reports pending work, publish `working` instead, with `msg` naming the counts
 (e.g. "2 subagents, 1 job"). Precedence: `blocked > working > idle`. The extension never suppresses a genuine `error`. Note that
 pi's reporter drops a status that stringifies identically to the previous one
-(`program-status-reporter.js:96-99`), and its cache holds the pre-wrapper value: the wrapper sends the
+(`dist/modes/interactive/program-status-reporter.js:96-99`), and its cache holds the pre-wrapper value: the wrapper sends the
 corrected value once and does not rely on echoing the same payload.
 
 **S8 — Fail-open.** Any failure (missing channel, changed payload shape, unexpected exception)
@@ -113,7 +113,7 @@ a public listener, so a correction published *on* `agent_settled` is always over
 needs a run is delivery, not ordering — see the emission gate in Q4's note.
 
 **Q2 — Row-holding children. ANSWERED.** The rollup predicate that holds a row open tests
-`working` and `waiting`; the projector's state mapper returns `working`, `blocked` or `idle` and
+`working` and `waiting`; the projector's state mapper returns `working`, `blocked`, `waiting` or `idle`, and
 `null` for `done` and `error`, which drops them. Note these are two different state sets: the
 subagent snapshot enum has no `done` or `error`, so the mapper is not reading snapshot records. Note that
 `isRowHoldingChild` is **not** an identifier in the shipped build (module-local names are mangled);

@@ -56,7 +56,7 @@ flowchart LR
 1. Turn ends → pi publishes `done`.
 2. The wrapper sees a terminal state and a non-empty rollup.
 3. It publishes `working` with `msg` naming the counts.
-4. The row stays `working` while the rollup is non-empty. **Gap, undecided (Q13):** nothing fires when the last subagent or job ends. pi's reporter reacts only to turn lifecycle events and drops a payload identical to the previous one, so without an explicit revert trigger the row can remain `working` until the next turn. The revert mechanism is an open owner decision, not an implementation detail.
+4. The row stays `working` while the rollup is non-empty. **Gap, undecided (Q13):** nothing fires when the last subagent or job ends. pi's reporter reacts only to session events (`agent_start`, `message_end`, `compaction_*`, `agent_settled`, `session_info_changed`) and drops a payload identical to the previous one, so without an explicit revert trigger the row can remain `working` until the next turn. The revert mechanism is an open owner decision, not an implementation detail.
 
 Ordering matters and is deterministic, not racy: pi awaits the extension runner before it emits to the
 public bus, and the status reporter is a public listener. A correction published *on* `agent_settled`

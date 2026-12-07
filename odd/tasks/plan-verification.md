@@ -21,10 +21,10 @@ Verify every claim in the 7 planning artifacts against the real sources on this 
 | T4 | S1 S5 | Verify migration and structure claims (internal links, declared line and byte volumes, mermaid counts, untracked state, absence of code/tests/CI) | `funky-lakra` read-only | `aeccce7` |
 | T5 | S1 S2 | Consolidate evidence into `docs/references.md` as claim → evidence → verdict; every unsupported claim marked | parent | `aeccce7` |
 | T6 | S3 S5 | Correct every refuted claim in place, one Log row per correction with its evidence | parent | `aeccce7` |
-| T7 | S3 | Add the `J1`/`J2`/`J3` rows to `odd/tasks/pi-orca-status.md` `## Tasks` | parent | `aeccce7` |
+| T7 | S3 | Add the `J1`/`J2`/`J3` rows to `odd/tasks/pi-orca-status.md` `## Tasks` | parent | `c2cf9c1` |
 | T8 | S3 S5 | Move the 7 artifacts into this repository at their mapped destinations | parent | `aeccce7` |
-| T9 | S3 | Freeze: commit the artifacts, record every blob hash and its derivation | parent | `e4cb2fb, aeccce7` |
-| T10 | S4 | Decide Q1-Q4 from the gathered evidence; anything left open is written as open, with its recipe | parent + user | `3c3abbf` |
+| T9 | S3 | Freeze: commit the artifacts, record every blob hash and its derivation | parent | `e4cb2fb, aeccce7` (hashes recorded at `5b21293`) |
+| T10 | S4 | Decide Q1-Q4 from the gathered evidence; anything left open is written as open, with its recipe | parent + user | `c2cf9c1` (Q1/Q2/Q4), `3c3abbf` (Q3) |
 | T11 | S2 | `funky-judge` `PAIR` round over the frozen plan, adjudicated and recorded | `jd-judge-a` + `jd-judge-b` | — |
 | T12 | S2 | Second round limited to the correction and every row T11 deferred | `jd-judge-a` + `jd-judge-b` | — |
 

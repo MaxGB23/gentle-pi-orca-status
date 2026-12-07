@@ -75,5 +75,5 @@ stateDiagram-v2
 - [ ] A correction published before the terminal answers the probe is dropped, not queued: the
       emission gate lives in pi-tui (`terminal.js:97,212-214`). At session start the first settle can
       therefore be lost, and the next one must still be correct.
-- [ ] pi's reporter drops a status identical to the previous one (`program-status-reporter.js:96-99`),
+- [ ] pi's reporter drops a status identical to the previous one (`dist/modes/interactive/program-status-reporter.js:96-99`),
       so the wrapper must not rely on re-sending the same payload to be seen.
