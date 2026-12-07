@@ -79,7 +79,9 @@ pi's reporter drops a status that stringifies identically to the previous one
 (`dist/modes/interactive/program-status-reporter.js:96-99`), and its cache holds the pre-wrapper value: the wrapper sends the
 corrected value once and does not rely on echoing the same payload.
 
-**S7b — Revert rule.** The correction is not finished at settle. When the rollup transitions from non-empty to empty, the extension republishes the last honest terminal state, so a row cannot sit at `working` with nothing pending. Four guards, all mandatory: (1) revert only a state this extension wrote — a newer host status always wins; (2) never revert a genuine `error`; (3) publish through the same seam, so `app` and every other field stay untouched; (4) if the terminal state was never corrected, do nothing.
+**S7b — Revert rule.** The correction is not finished at settle. When the rollup transitions from non-empty to empty, the extension republishes the last honest terminal state, so a row cannot sit at `working` with nothing pending. Four guards, all mandatory: (1) revert only when this extension wrote the currently published state, tracked by **provenance, not by value** — a newer host status, even one identical to ours, clears the flag and wins; (2) never revert a genuine `error`; (3) publish through the same seam, so `app` and every other field stay untouched; (4) if the terminal state was never corrected, do nothing.
+
+**S7b, scope of the trigger.** The transition exists only where the rollup has a change event: the `herdr:busy` and `gentle-ai:jobs-sidebar` channels. The two file fallbacks (`<agentHome>/gentle-agents/tasks/*.json` and `presence/*.header.json`) emit nothing, so with only those the revert cannot fire and the row can still go stale — that limitation is stated rather than assumed away, and it is why the bus channels are the primary source, not the fallback.
 
 **S8 — Fail-open.** Any failure (missing channel, changed payload shape, unexpected exception)
 results in passing the original status through unchanged. The package must never break or

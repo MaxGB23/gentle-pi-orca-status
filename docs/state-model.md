@@ -7,8 +7,9 @@ Orca's row accepts four states — `working`, `blocked`, `waiting`, `done` — a
 more than one place. Orca also carries two *other* enumerations that this model deliberately never
 publishes: the OSC wire states pi writes (`idle`, `working`, `done`, `blocked`, `error`, plus `clear`
 as a control) and the subagent snapshot states (`working`, `blocked`, `waiting`, `idle`,
-`unverifiable`). Four is the row; five is the wire. The extension publishes only `working` and leaves
-everything else as the host reported it. Nothing here needs a fifth state.
+`unverifiable`). Four is the row; five is the wire. At settle the extension publishes only `working` and
+leaves everything else as the host reported it; on the revert (S7b) it republishes the terminal state the
+host last offered, never one it invented. Nothing here needs a fifth state.
 
 ## Inputs
 
@@ -45,12 +46,15 @@ stateDiagram-v2
   working --> settled: agent_settled
   settled --> done: rollup empty
   settled --> working: rollup non-empty
+  working --> done: rollup empty (S7b revert)
   working --> error: turn failed
   done --> working: next turn
   error --> working: next turn
 ```
 
-`settled` is the only decision point this package owns. Every other transition is forwarded.
+`settled` is the decision point this package owns at the end of a turn; the rollup's non-empty → empty
+transition is the second, and it only republishes what the host last offered. Every other transition is
+forwarded.
 
 ## Terms
 
