@@ -1,0 +1,223 @@
+# pi-orca-status
+
+**Status:** planning. The repository exists; nothing is published. The execution ledger is this file;
+the reference docs sit beside it.
+**What it is:** a standalone pi extension that keeps the agent-status row of a terminal accurate for gentle-shell sessions — specifically, it stops the row from going terminal while background work can still resume the session.
+**What it is not:** an Orca plugin. Nothing here installs into Orca.
+
+---
+
+## Context (verified, 2026-12-06; re-verified 2026-12-07 against Orca 1.4.292, pi 1.8.0 and gentle-pi 5.1.0-main.a71b949fc184 — full record in `docs/claim-audit.md`)
+
+- Orca (1.4.274 when this was measured; 1.4.292 on this machine today) already renders a state row for
+  a gentle-shell pane. The row lives in
+  `%APPDATA%\orca\agent-hooks\last-status.db` and carries `agentType: "gentle-shell"`.
+- The channel is **OSC 7501** (public spec: https://www.superlogical.com/rex/docs/build/program-status),
+  not Orca's private hook protocol. Gentle-shell already emits it: the launcher sets
+  `PI_PROGRAM_STATUS_APP=gentle-shell` and `extensions/gentle-program-identity.ts` wraps
+  `Terminal.setProgramStatus` to force the identity (never the state).
+- pi 1.8.0 owns the state and maps `agent_settled` → the settled run result, which is `done`, `idle`
+  **or `error`** (`dist/modes/interactive/program-status-reporter.js:67-69`).
+- Therefore the defect is a **settle mapping** defect, not a missing channel: the row goes
+  terminal even when subagents, jobs or queued work will resume the session.
+- gentle-shell already knows the truth, in three separate places (see S6).
+
+## Specs
+
+**S1 — Scope is the pi side only.** The deliverable is a pi package installed with
+`pi install`, loaded by pi (or gentle-shell). Nothing is installed into Orca and no Orca
+plugin is authored in this repository.
+
+**S2 — No upstream pull request to gentle-shell.** Owner decision, verbatim:
+> "lo unico que no podemos es abrir pr en gentle shell ya que es algo que solo un nicho de usuarios tendrá orca"
+
+An issue report is allowed and expected where a genuine upstream defect exists (see S12).
+
+**S3 — Dedicated repository.** Owner decision, verbatim:
+> "será un repo dedicado"
+
+**S4 — Name.** `gentle-pi-orca-status`. Owner decision, verbatim:
+> "he pensado en gentle-pi-orca-status, alguien del market de pi podría ver esto y podría tener cosas que en realidad pi limpio no tiene, con gentle-pi / gentle-shell el nombre tal vez sería mas especifico y mejor"
+
+Rationale: the package is functionally gentle-shell-specific. Clean pi has no job registry
+(`JobKind`/`JobRecord` do not exist in pi core) and no busy channels, so in plain pi the
+package could only be a silent no-op — the worst outcome for someone installing it expecting
+a fix. The name must self-select the audience, and provenance is stated in the scope of the
+package rather than in the name.
+
+**S4b — Required metadata (the name alone is not enough).**
+- `description` names the dependency in one line, e.g. "Accurate Orca agent status for
+gentle-shell sessions (requires gentle-pi)". Discovery in https://pi.dev/packages happens by
+name and description, so this line carries the honesty obligation.
+- `peerDependencies` declares `gentle-pi` with a minimum version next to the host `*` entry, so
+an incompatible install fails loudly instead of silently doing nothing.
+- README opens with "requires gentle-shell / gentle-pi >= 5.1.0; in plain pi this package does
+nothing" and a non-affiliation notice for both Stably (Orca) and Gentle Programming.
+- If the upstream maintainer objects to the embedded package name, rename early: before the
+first publish it costs nothing, after it costs a deprecation.
+
+**S5 — Identity is never altered.** The extension must preserve `status.app` exactly as the
+host set it and change only `state` and `msg`. A gentle-shell pane must keep appearing as
+`gentle-shell`, never as a new `agentType` invented by this package.
+
+**S6 — Busy rollup uses three sources, all in-process.** Counters, not booleans:
+1. `pi.events` channel `herdr:busy` — payload `{ active: true, label } | { active: false }`;
+   subagents only (gentle-shell `lib/herdr-busy.ts`).
+2. `pi.events` channel `gentle-ai:jobs-sidebar` — snapshot
+   `{ sessionId, snapshot: { jobs: [{ id, label, kind, startedAt, status, endedAt?, exitCode? }] } }`,
+   emitted on every job-registry change. Only finished entries carry `status`, `endedAt` and
+   `exitCode`; a running entry has `{ id, label, explicitLabel, kind, startedAt }` and no `status`
+   field at all. This covers background commands and CI waits, since CI is modelled as a `command`
+   with the wait inside (`gh run watch <id> --exit-status`).
+3. `presence/*.header.json` `counts { running, queued, waiting, finished }` — file fallback when
+   the event channels are unavailable.
+
+**S7 — Settle rule.** When the state about to be published is terminal (`done` or `idle`) and the
+rollup reports pending work, publish `working` instead, with `msg` naming the counts
+(e.g. "2 subagents, 1 job"). Precedence: `blocked > working > idle`. The extension never suppresses a genuine `error`. Note that
+pi's reporter drops a status that stringifies identically to the previous one
+(`program-status-reporter.js:96-99`), and its cache holds the pre-wrapper value: the wrapper sends the
+corrected value once and does not rely on echoing the same payload.
+
+**S8 — Fail-open.** Any failure (missing channel, changed payload shape, unexpected exception)
+results in passing the original status through unchanged. The package must never break or
+slow a session. No blocking work on the turn path; any timer is `unref()`ed.
+
+**S9 — Distribution.** npm package with the `pi-package` keyword (eligibility for
+https://pi.dev/packages), manifest `"pi": { "extensions": [...] }`, host packages declared as
+`peerDependencies: "*"`. Installable as `pi install npm:gentle-pi-orca-status` or
+`git:github.com/<owner>/gentle-pi-orca-status`.
+README states non-affiliation with both Stably (Orca) and Gentle Programming (gentle-shell), and
+that it relies on Orca's OSC 7501 parsing plus gentle-shell's internal event channels.
+
+**S10 — Verification is observational, not visual.** RED is today's behaviour: a turn ends with a
+live background subagent or job and the row reads `done`. GREEN is the same scenario with a
+non-terminal row and a `msg` carrying the counts. Both readings come from
+`last-status.db` (read-only copy, snapshotted with its `-wal`/`-shm`).
+
+**S11 — Non-goals.** No Orca plugin panel; no persisted job history; no change to gentle-shell's
+herdr integration; no attempt to add a fifth agent state.
+
+**S12 — Upstream issue (optional, not a PR).** `herdr:busy` is computed from the subagent task
+store only, so background jobs never raise it. Jobs do reach a separate channel
+(`gentle-pi:herdr-desktop:jobs`), so the defect is channel-specific rather than "jobs are invisible".
+That is a gentle-shell defect that also affects herdr users and is reportable as an issue without
+shipping the niche feature.
+
+## Open questions
+
+**Q1 — Ordering. ANSWERED, and the premise was wrong.** There is no race. pi awaits the extension
+runner before it emits to the public bus (`core/agent-session.js:761-762`), and the status reporter is
+a public listener, so a correction published *on* `agent_settled` is always overwritten by pi's own
+`done`. Deterministic ordering, not a measurement: only a wrapper at the seam can win. What still
+needs a run is delivery, not ordering — see the emission gate in Q4's note.
+
+**Q2 — Row-holding children. ANSWERED.** `working` and `waiting` keep a row non-terminal; the
+projector's state mapper returns `null` for `done` and `error`, dropping them. Note that
+`isRowHoldingChild` is **not** an identifier in the shipped build (module-local names are mangled);
+the behaviour above was read from the bundled projector instead.
+
+**Q3 — Phase 2 scope. BLOCKED.** Per-child records cannot come from pi's OSC path: `ProgramStatus`
+is `{ state, app?, kind?, message? }` only, `program-status.js` states "Only the root record is
+supported", and there is no `id`, no `progress` and no `title` to send. Per-child rows would need a
+different channel or an Orca-side change — a decision, not an implementation detail.
+
+**Q4 — Plain pi under Orca. ANSWERED, and the answer is "it interferes".** Orca's managed
+`orca-agent-status.ts` **is** installed in this pi home (`~/.pi/agent/extensions`, header
+`@orca-managed-pi-extension`) and pi compiled it. The earlier claim that it never loads in a
+gentle-shell home is contradicted; the no-op path therefore has a real coexistence problem, not a
+theoretical one.
+
+## Reference docs
+
+In the repository root and `docs/`, beside this ledger. They are the reading material for T1-T7; this
+file stays the execution ledger (specs, tasks, log).
+
+| File | Role |
+|---|---|
+| `README.md` | Entry point: problem, install, requirements, limits, non-affiliation. |
+| `docs/state-model.md` | Behavioural spec: inputs, precedence table, edge cases. |
+| `docs/architecture.md` | Where the extension sits in the status path; rejected shapes; scenarios. |
+| `docs/verification.md` | How to prove RED and GREEN by reading Orca's database. |
+| `docs/references.md` | Every version-bound claim with path and line, plus what would invalidate the plan. |
+| `docs/decisions.md` | Rejected alternatives and their reasons. |
+| `docs/claim-audit.md` | The 2026-12-07 verification record: verdict per claim, and what stays unverifiable. |
+
+## Tasks
+
+- [ ] T1 — Bootstrap the repository: package skeleton, `pi` manifest, `peerDependencies`, README
+      with non-affiliation notice, LICENSE, CI running `tsc --noEmit` on Windows and Linux.
+- [ ] T2 — Identity-preserving `setProgramStatus` wrapper (S5), with unit tests proving `app` is
+      never mutated and `clear` passes through untouched.
+- [ ] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
+      payload shapes.
+- [ ] T4 — Settle rule and precedence (S7), including the genuine-`error` case.
+- [ ] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
+- [ ] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
+      GREEN procedures documented with their commands.
+- [ ] T7 — Publish: npm with `pi-package`, tag, and install instructions verified on a clean
+      gentle-shell home.
+- [ ] T8 — Draft the upstream issue from S12 for the owner's approval.
+- [ ] J1 — Judge this plan with `funky-judge` before the first source write: `PAIR`, two blind judges,
+      questions enumerated by the parent, adjudication recorded in this file. Runs on the frozen plan.
+- [ ] J2 — Re-run the judge checkpoint on the plan as frozen for the first pull request, and record
+      which findings won and which lost.
+- [ ] J3 — Closing audit when every `T*` row above is `done`, before the release.
+
+## Log
+
+**L1 (owner, verbatim):** "haremos solo planeacion, será un repo dedicado y me gusta pi-orca-status, aunque creo que orca ya tiene plugins para orca, esto sería mas dedicado a gentle-shell, dime qué opinas del nombre"
+
+**L2 (owner, verbatim):** "veo que gentle shell está preparado para herdr, ya que su creador lo prefiere encima de orca. Parece ser qué en herdr funciona, qué recomiendas, crees que podemos implementarlo para orca? crear un repo para la extension no es ningun problema, lo unico que no podemos es abrir pr en gentle shell ya que es algo que solo un nicho de usuarios tendrá orca."
+
+**L3 (evidence, 2026-12-06):** live read of `last-status.db` shows rows for gentle-shell panes with
+`agentType: "gentle-shell"`, states `working` and `done`, payload shaped by Orca's OSC projector.
+Env of a live pane carries `ORCA_PANE_KEY`, `ORCA_AGENT_PANE`, `ORCA_AGENT_LAUNCH_TOKEN`,
+`ORCA_AGENT_HOOK_PORT=50353`, `TERM_PROGRAM=Orca`.
+
+**L4 (evidence, 2026-12-06):** gentle-shell job model is `JobKind = command | monitor`,
+`JobStatus = running | exited | stopped | failed`; records are memory-only, logs live under
+`%TMP%\gentle-jobs-*` and are deleted on `session_shutdown`; the only live feed is the
+`gentle-ai:jobs-sidebar` bus channel.
+
+**L5 (owner, verbatim):** "he pensado en gentle-pi-orca-status, alguien del market de pi podría ver esto y podría tener cosas que en realidad pi limpio no tiene, con gentle-pi / gentle-shell el nombre tal vez sería mas especifico y mejor"
+
+**L6 (design, 2026-12-06):** name changed from the working `pi-orca-status` to
+`gentle-pi-orca-status`. Deciding evidence: pi core has no job subsystem and no busy channels,
+so the package has no effect in plain pi and the name must prevent that install. `gentle-orca-status`
+was rejected because the project is not upstream and must not borrow the ecosystem prefix while
+implying affiliation; `gentle-pi-` names the actual dependency instead.
+
+**L7 (owner, verbatim):** "creaste un plan de odd, pero quiero tener mas docs que nos sirvan de referencia, una planeacion mejor, el odd tiene mas la parte de tareas, he pensado en files con diagramas, arquitectura, etc, pero no sé qué cantidad de files podemos crear para tener mejor orden. He visto que devs usan diagramas, casos de uso, historias de usuarios, prd, requerimientos, etc, este repo no requiere tanto, pero quisiera saber qué recomiendas, esto alimentará mucho mas al odd"
+
+**L8 (design, 2026-12-06; corrected 2026-12-07):** five reference docs — the original text said six,
+which counted the README as a reference doc, and `docs/` holds five — chosen by one rule: a doc earns
+its own file when
+another reader or another moment reads it and the code cannot answer it. No PRD (the README covers
+problem and limits), no separate user stories (they are a scenarios table in architecture), no ADR
+per decision (one append-only file), no glossary file (it is a table in the state model), and no
+binary diagrams (mermaid, so diffs stay reviewable).
+
+**L9 (owner, verbatim, 2026-12-07):** "la idea es dejar el plan lo mas pulido posible, tenemos una
+skill de funky judge, la cual sirve para juzgar planes y afirmaciones en implementaciones, pero
+antes, quiero que delegues varias exploraciones a buscar que todo sea veridico, despues que todos los
+docs estén verificados con evidencia de exploraciones, ya ahi podemos lanzar jueces sobre el plan".
+
+**L10 (owner decisions, verbatim labels, 2026-12-07):** "Verificar, corregir, mover y congelar" and
+"Decidir cuando llegue la evidencia".
+
+**L11 (evidence, 2026-12-07):** five read-only explorations (Orca, pi core, gentle-pi, migration, and a
+second Orca pass reading the archive directly). Confirmed: the OSC 7501 channel, the single typed
+`setProgramStatus` seam, `agent_type` derived from the OSC `app` field, the terminal transition rule
+(`done`/`error`/`idle`), the two-table store schema, and that pi core has no job subsystem. Refuted
+and corrected: the Orca build is **1.4.292**, not 1.4.274; contribution points are **17**, not 16;
+`orca.d.ts:106` is not the state contract; the projector comment quoted in Q2 is not in any shipped
+artifact; `paneKey` is `<tabId>:<leafId>`; the extension is installed from a UI factory, not
+`session_start`; pi's emitter carries the root record only; and Orca's managed
+`orca-agent-status.ts` **does** load here. Orca's install is also incomplete on this machine (3542
+of 7291 unpacked files missing), which is why five citations stay unverifiable. Q1, Q2 and Q4 are
+answered; Q3 is blocked by pi's root-record-only emitter.
+
+**L12 (migration, 2026-12-07):** the 7 artifacts moved into this repository byte-identically
+(sha256 checked against the staging copies). The staging tree under `M:\pruebas` is left in place;
+deleting it is the owner's decision.

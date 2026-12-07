@@ -1,0 +1,37 @@
+# Plan verification campaign — gentle-pi-orca-status
+
+Verify every claim in the 7 planning artifacts against the real sources on this machine, correct what the evidence refutes, move the artifacts into this repository, freeze them in a commit, and only then judge the plan with `funky-judge`. User decision: verify → correct → move → freeze → judge.
+
+## Specs
+
+- **S1** — Every claim in the 7 artifacts must be backed by evidence gathered by exploration from the real source, not by memory. User: "antes, quiero que delegues varias exploraciones a buscar que todo sea veridico".
+- **S2** — Judges run only after every document is verified with exploration evidence. User: "despues que todos los docs estén verificados con evidencia de exploraciones, ya ahi podemos lanzar jueces sobre el plan".
+- **S3** — Campaign scope, user decision: "Verificar, corregir, mover y congelar". The user selected this frame: "Salida: este repo con `README.md`, `docs/*.md`, `odd/tasks/pi-orca-status.md` commiteados." / "Los jueces reciben `commit:path` + blob hash (regla 10)." / "Incluye los rows J1/J2/J3 en el ledger."
+- **S4** — Q1-Q4 are not resolved before the evidence exists. User decision: "Decidir cuando llegue la evidencia", framed as "Primero las 4 exploraciones; después vemos qué parte de Q1-Q4 quedó cubierta por lectura."
+- **S5** — The artifacts are moved, not rewritten. Only claims the evidence refutes are edited; the plan is not re-planned. Source of the rule: global memory `gentle-pi-orca-status/doc-locations`, "Mover, no reescribir".
+- **S6** — This campaign is the plan's `J1` checkpoint (a feature document exists and no source has landed). Its adjudication is recorded where the artifact lives, per `funky-judge-protocol` rules 7 and 12.
+
+## Tasks
+
+| ID | Spec | Task | Route | Commit |
+|---|---|---|---|---|
+| T1 | S1 S3 | Verify Orca-source claims (status DB schema, closed 4-state enum, `subagents[]` projection, plugin API v2 contribution points) | `funky-lakra` read-only | — |
+| T2 | S1 S3 | Verify pi-core claims (OSC 7501 emission, `Terminal.setProgramStatus` seam, what `agent_settled` publishes) | `funky-lakra` read-only | — |
+| T3 | S1 S3 | Verify gentle-pi claims (jobs `JobKind`/`JobStatus`, `gentle-ai:jobs-sidebar`, `gentle-agents\tasks\*.json`, `FINISHED_STATUSES`, `herdr:busy`, `gentle-program-identity.ts`, herdr-first reporting) | `funky-lakra` read-only | — |
+| T4 | S1 S5 | Verify migration and structure claims (internal links, declared line and byte volumes, mermaid counts, untracked state, absence of code/tests/CI) | `funky-lakra` read-only | — |
+| T5 | S1 S2 | Consolidate evidence into `docs/references.md` as claim → evidence → verdict; every unsupported claim marked | parent | — |
+| T6 | S3 S5 | Correct every refuted claim in place, one Log row per correction with its evidence | parent | — |
+| T7 | S3 | Add the `J1`/`J2`/`J3` rows to `odd/tasks/pi-orca-status.md` `## Tasks` | parent | — |
+| T8 | S3 S5 | Move the 7 artifacts into this repository at their mapped destinations | parent | — |
+| T9 | S3 | Freeze: commit the artifacts, record every blob hash and its derivation | parent | — |
+| T10 | S4 | Decide Q1-Q4 from the gathered evidence; anything left open is written as open, with its recipe | parent + user | — |
+| T11 | S2 | `funky-judge` `PAIR` round over the frozen plan, adjudicated and recorded | `jd-judge-a` + `jd-judge-b` | — |
+| T12 | S2 | Second round limited to the correction and every row T11 deferred | `jd-judge-a` + `jd-judge-b` | — |
+
+## Log
+
+- **L1** — User, verbatim: "la idea es dejar el plan lo mas pulido posible, tenemos una skill de funky judge, la cual sirve para juzgar planes y afirmaciones en implementaciones, pero antes, quiero que delegues varias exploraciones a buscar que todo sea veridico, despues que todos los docs estén verificados con evidencia de exploraciones, ya ahi podemos lanzar jueces sobre el plan, te parece bien mi estrategia, o quieres comentarme algo antes?"
+- **L2** — Parent assessment given before any dispatch: evidence-before-judges is required by the two-round cap of `funky-judge-protocol` rule 6, not merely preferable; partition by evidence source rather than by document; instrument must be `funky-lakra` because the artifacts and sources sit outside this session's clone and `gentle-ai-explore` has no shell; claims split into factual (explorable), runtime behavioural (needs a run), and decision/rationale (judge territory).
+- **L3** — User decision, verbatim option label: "Verificar, corregir, mover y congelar".
+- **L4** — User decision, verbatim option label: "Decidir cuando llegue la evidencia".
+- **L5** — Observation from the parent's single probe of current state: this repository is on branch `main` with zero tracked files, so the migration has not happened yet; `M:\.pnpm-global\global\v11\11ec6990b19af348b94806a1a05900cf2610d27b622bc1f7b11f2e7c514317d6\node_modules\gentle-pi` still exists; `%APPDATA%\orca\agent-hooks\` holds `last-status.db` with a 593 KB `-wal`.
