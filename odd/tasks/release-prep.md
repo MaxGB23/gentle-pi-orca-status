@@ -80,10 +80,9 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
   actions. No observed failure it prevents.
 - **T5** — README/docs polish at T7: recompute the numbers the README states (today only the test total,
   `71 tests` at `README.md:12`; the README states no file count). Commit: —
-- **T6** — contribution policy: an owner decision, not a task yet. Option A: no `CONTRIBUTING.md`; three
-  lines in the README (conventional commits, run `npm test` and `npm pack --dry-run`, issues welcome).
-  Option B: a short `CONTRIBUTING.md` carrying only those three lines. Everything else from the siblings
-  is dropped (S6, S7). Commit: —
+- **T6** — decided Option B (owner, L5): a minimal `CONTRIBUTING.md` — issue first for behaviour changes,
+  the local commands, conventional commits in one logical change, a scope note, and no DCO, CLA or
+  labels. Everything else from the siblings is dropped (S6, S7). Commit: `6a0df25`.
 - **T7** — deferred to the publish task, and it starts only after the branch merges (D6): configure the
   npm trusted publisher for this repository and workflow, then a tag-triggered publish with
   `id-token: write`; decide `--provenance` there (both siblings avoided it). Any extra guard
@@ -173,3 +172,7 @@ rounds); they are listed here so a later reader knows what no judge saw.
   sin sobreingeniería".
 - **L4** — verbatim, 2026-12-15: "Entonces funcionamos sin herdr, somo agnosticos, unicamente gentle
   shell y orca". Recorded as S9.
+- **L5** — verbatim, 2026-12-15: "creo que el contributing es necesario, será un repo open source y todo
+  aporta, nos limita solo en readme. Sobre el E1, no me queda claro, delega un subagente a que nos de una
+  segunda opinion".
+- **L6** — verbatim, 2026-12-15: "funki insano para la opinion final".
