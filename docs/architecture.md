@@ -38,7 +38,7 @@ flowchart LR
 | Part | Responsibility | Notes |
 |---|---|---|
 | Wrapper | Intercept every `setProgramStatus` call | Same technique gentle-pi uses; the `Terminal` method is typed, but it is reachable only from a `ui.setWidget`/`setHeader`/`custom` factory (`tui.terminal`), never from `session_start`. It must be installed after gentle-pi's own extension, because the last installer is outermost. |
-| Rollup | Count pending work from three sources | Counters, not booleans; defensive parsing. |
+| Rollup | Count pending work from the two event channels | Counters, not booleans; defensive parsing. |
 | Decider | Apply the precedence table | Only touches terminal transitions. |
 | Publisher | Forward the possibly-corrected status | Preserves `app`; no new fields. |
 
