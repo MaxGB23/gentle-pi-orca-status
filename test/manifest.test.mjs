@@ -33,19 +33,24 @@ test("S4b: description names gentle-pi and its floor is a peer", () => {
   assert.equal(pkg.peerDependencies["gentle-pi"], ">=5.1.0");
 });
 
-test("T1: LICENSE is MIT", () => {
+test("T1: LICENSE is MIT and the manifest agrees", () => {
   assert.match(read("LICENSE"), /^MIT License/);
+  assert.equal(pkg.license, "MIT");
 });
 
-test("T1: CI typechecks on Linux and Windows via npm ci, with no publish surface", () => {
+test("T1: CI is typecheck plus test on Linux and Windows, with no other step", () => {
   const ci = read(".github/workflows/ci.yml");
   assert.match(ci, /ubuntu-latest/);
   assert.match(ci, /windows-latest/);
-  assert.match(ci, /npm ci --ignore-scripts/);
-  assert.match(ci, /npm run typecheck/);
-  assert.match(ci, /npm test/);
-  const forbidden = ["npm " + "publish", "NODE_AUTH" + "_TOKEN", "secret" + "s.", "de" + "ploy"];
-  for (const s of forbidden) assert.ok(!ci.includes(s), "CI must not contain " + s);
+  // Allowlist, not a blocklist of publish-ish spellings: a blocklist passes for
+  // `uses: some/npm-publish@v3`, so it would promise a check it does not perform.
+  const allowed = ["actions/checkout@v4", "actions/setup-node@v4"];
+  const uses = [...ci.matchAll(/uses:\s*([^\s]+)/g)].map((m) => m[1]);
+  for (const u of uses) assert.ok(allowed.includes(u), "unexpected action: " + u);
+  // Exact steps in exact order: pins the wiring and the order in one assertion.
+  const runs = [...ci.matchAll(/^\s*- run:\s*(.+)$/gm)].map((m) => m[1].trim());
+  assert.deepEqual(runs, ["npm ci --ignore-scripts", "npm run typecheck", "npm test"]);
+  assert.doesNotMatch(ci, /publish|release|deploy/i);
   assert.match(ci, /permissions:\s*\n\s*contents: read/);
 });
 
