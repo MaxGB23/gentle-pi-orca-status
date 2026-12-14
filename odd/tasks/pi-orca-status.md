@@ -140,7 +140,7 @@ theoretical one.
 
 **Q13 — Revert trigger. DECIDED (D12).** The wrapper can publish `working` at settle, but nothing fires when the last subagent or job ends: pi's reporter handles only `agent_start`, `message_end`, `compaction_start`, `compaction_end`, `agent_settled` and `session_info_changed`, and it drops a payload identical to the previous one. The rollup's own transition to empty is therefore the trigger, under the four guards of S7b.
 
-**Q14 — Environment prerequisites. OPEN.** T6 reads a live `last-status.db`, and this install is incomplete (3542 of 7291 unpacked files missing); T7 needs a clean gentle-shell home this machine does not have. No task currently owns either gap.
+**Q14 — Environment prerequisites. PARTLY RESOLVED (2026-12-14).** The database half is answered: a live snapshot reproduced the two-table schema and shows fresh `gentle-shell` rows, and the five missing shipped files do not affect the runtime, so no reinstall is needed. What remains is one clean gentle-shell home, in any directory, to prove the plain-pi no-op and the coexistence with `orca-agent-status.ts`.
 
 ## Reference docs
 

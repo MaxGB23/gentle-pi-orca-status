@@ -45,7 +45,7 @@ below cannot be settled by reading the file the document cites.
 | Stored payload is projector output: `:118` `records.descendants()`, `:166-186` `subagents[]` filtered by `isRowHoldingChild` | `PARTIAL` | Both constructs exist, but only inside the minified bundle the packed bundle `out/main/main-runtime.js` (minified, no on-disk payload, so no stable line number). The cited file has no payload, so the line numbers are unverifiable, and the filter is not an identifier named `isRowHoldingChild` |
 | Projector comment "async children outlive a finished turn (pi-subagents)" | `UNVERIFIABLE, not refuted` | Zero hits across the whole `app.asar` and all 3749 present unpacked files. Comments are stripped in the shipped bundles, so a zero-hit sweep cannot establish absence; the file has no payload anywhere on this install |
 | On local panes the OSC report rides beside a row and never decides row state (`facet.js:4-6`) | `PARTIAL` | The comment is unreadable (no payload), but the behaviour is confirmed: the projector returns the facet on its own channel, and the facet only refines `blocked` with `kind: 'auth'` without changing `state` |
-| Rows exist for gentle-shell panes in this setup | `needs-runtime-run` | Observed 2026-12-06; not re-measured on 2026-12-07. Reproducible only through `docs/verification.md` |
+| Rows exist for gentle-shell panes in this setup | `CONFIRMED` (2026-12-14) | Live snapshot through the `docs/verification.md` recipe: `meta` has `schema_version = 202`; four rows — three with `agentType: "gentle-shell"` (one `done`, two `working`), one plain `pi` at `done` with `sessionBoundary: true`. The two-table schema above is the shape the reader sees |
 | Store schema | `CONFIRMED, corrected` | Exactly two tables: `meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)` with `schema_version = 202`, and `rows(key TEXT PRIMARY KEY, seq INTEGER NOT NULL, value TEXT NOT NULL)`. `paneKey` is **not a column**: it is embedded in `rows.key` as `entry\<paneKey>`. `agentType` and `payload` are **not columns**: both live inside `rows.value`, which is the JSON entry |
 | `agentType` derives from the OSC `app` field | `CONFIRMED` | Alias map applied to `app` (`claude-code`→`claude`, `dsh-tui`→`dsh`, `grok-build`→`grok`, `kimi-code`→`kimi`, `kiro-cli`→`kiro`, `mcode`→`minimax-code`); unknown values pass through unchanged, which is why `gentle-shell` survives. `app` itself is validated against `/^[A-Za-z0-9_.+-]+$/` |
 | What makes a row terminal | `CONFIRMED` | `state: done` → `{state: 'done', outcome: 'success'}`; `error` → `done` with `outcome: 'failure'`; `idle` → `done` plus `sessionBoundary`, unless the row was already `done`, in which case the previous row is kept |
@@ -139,7 +139,7 @@ Citation accuracy is reported here because every row is version-mismatched again
 | Every source line number inside those files (80, 118, 166-186, 4-6) | Same, plus the bundled copies are minified onto single lines |
 | Comments inside those files | Stripped by the bundler in the shipped bundles |
 | External URLs (program-status spec, plugin manifest, plugin-isolated-frames, packages, CONTRIBUTING) | Not fetched; they would need the network |
-| Live `last-status.db` content and freshness | Requires a running Orca and the `docs/verification.md` recipe |
+| Live `last-status.db` content and freshness | **Resolved 2026-12-14**: the recipe ran against a live snapshot and the schema held. What stays unverified is only the five shipped files, not the database |
 | gentle-pi 5.1.0 npm release vs the locally packed main tarball | No release history ships in the package |
 
 ## Open questions, after the evidence
@@ -156,8 +156,12 @@ Citation accuracy is reported here because every row is version-mismatched again
 - **Q5** Which build does the package support? The documents cite 1.4.274, the machine runs 1.4.292,
   and the 1.4.274 sources are gone. The claims above are re-aimed at 1.4.292; supporting 1.4.274 as a
   floor needs its own evidence.
-- **Q6** What recovers the five unreadable Orca files? A clean reinstall would, and only then can the
-  remaining line citations be re-established.
+- **Q6** What recovers the five unreadable Orca files? **Answer changed 2026-12-14.** The runtime does
+  not need them: Orca is running and writing rows now, because the bundler inlined that code into the
+  packed chunks. A reinstall would only restore line numbers for five citations, and it would overwrite
+  `%APPDATA%\orca\agent-hooks` and the daemon-host profiles — real cost, no functional gain. Cheaper
+  route for the behaviour claims: read the upstream tag. Line numbers from a build nobody can reproduce
+  stay labelled unverifiable.
 - **Q7** Does the plan keep phase 2 at all, given Q3?
 - **Q8** The wrapper must load after gentle-pi's extensions and reproduce its gating. Is that ordering
   guaranteed by `pi install` alone, or does it need an explicit dependency?
