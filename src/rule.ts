@@ -33,6 +33,15 @@ export interface BusyRule {
 	 * one, which never published the status it would be replacing (J2, both judges).
 	 */
 	reset(): void;
+	/**
+	 * Hand back the host status this rule replaced, clearing the memory.
+	 *
+	 * Used when the extension is going away while a correction is live — a
+	 * `/reload`, or the host disposing the widget — so the row is handed back to
+	 * the host instead of staying at `working` with nothing left to clear it
+	 * (JD-B-001, CRITICAL).
+	 */
+	takeReplaced(): ProgramStatus | undefined;
 }
 
 /**
@@ -53,9 +62,24 @@ export function createBusyRule(options: BusyRuleOptions): BusyRule {
 	// The status this rule replaced, and only that. `undefined` means the
 	// currently published status is the host's, so a revert has nothing to undo.
 	let replaced: ProgramStatus | undefined;
+	// The last status the host itself published, corrected or not. Needed when a
+	// raise lands after the host's settle: the row is terminal and nothing would
+	// correct it until the host publishes again (JD-A-002).
+	let lastHost: ProgramStatus | undefined;
+	// Set while this rule publishes its own correction, so that publish re-entering
+	// `decide` through the seam cannot be mistaken for a host status.
+	let publishingCorrection = false;
+
+	const correctionFor = (status: ProgramStatus, rollup: RollupState): ProgramStatus => ({
+		...status,
+		state: "working",
+		message: describeRollup(rollup),
+	});
 
 	return {
 		decide(status: ProgramStatus): ProgramStatus | undefined {
+			if (publishingCorrection) return undefined;
+			lastHost = { ...status };
 			const rollup = options.rollup();
 			if (!isTerminal(status.state) || !hasPendingWork(rollup)) {
 				// A host status landed that we are not correcting, so the host is the
@@ -65,21 +89,45 @@ export function createBusyRule(options: BusyRuleOptions): BusyRule {
 				return undefined;
 			}
 			replaced = { ...status };
-			return { ...status, state: "working", message: describeRollup(rollup) };
-		},
-
-		reset(): void {
-			replaced = undefined;
+			return correctionFor(status, rollup);
 		},
 
 		reconcile(): void {
-			if (hasPendingWork(options.rollup())) return;
+			const rollup = options.rollup();
+			if (hasPendingWork(rollup)) {
+				// A raise that arrived after the host's settle — a late event, or a
+				// producer that splits the relabel pair across ticks — left the row
+				// terminal. Correct it now rather than waiting for the next publish.
+				if (!replaced && lastHost && isTerminal(lastHost.state)) {
+					const host = { ...lastHost };
+					publishingCorrection = true;
+					try {
+						options.publish(correctionFor(host, rollup));
+					} finally {
+						publishingCorrection = false;
+					}
+					replaced = host;
+				}
+				return;
+			}
 			const pending = replaced;
 			// Cleared before publishing: the publish travels through the seam, which
 			// calls `decide` again, and that call must find nothing left to undo.
 			replaced = undefined;
 			if (!pending) return; // guard 4: nothing was ever corrected
 			options.publish({ ...pending }); // guard 3: same seam, so identity stays the host's
+		},
+
+		reset(): void {
+			replaced = undefined;
+			lastHost = undefined;
+		},
+
+		takeReplaced(): ProgramStatus | undefined {
+			const pending = replaced;
+			replaced = undefined;
+			lastHost = undefined;
+			return pending ? { ...pending } : undefined;
 		},
 	};
 }

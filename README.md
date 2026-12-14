@@ -7,7 +7,7 @@ counts.
 
 It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
 
-**Status: implemented, not yet published.** The code lives in `src/` with its 81 tests and a
+**Status: implemented, not yet published.** The code lives in `src/` with its 71 tests and a
 real-session harness (`npm run harness`); T7 (publish) and T8 (the upstream issue) remain. The
 execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 

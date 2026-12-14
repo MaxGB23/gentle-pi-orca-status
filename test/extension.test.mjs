@@ -54,8 +54,9 @@ function makeCtx({ terminal, mode = "tui", hasUI = true }) {
     hasUI,
     ui: {
       setWidget(key, content) {
-        widgets.push({ key, content });
-        return typeof content === "function" ? content({ terminal }, undefined) : undefined;
+        const result = typeof content === "function" ? content({ terminal }, undefined) : undefined;
+        widgets.push({ key, content, result });
+        return result;
       },
     },
   };
@@ -299,4 +300,124 @@ test("(o) a session where no channel ever speaks invents no work", () => {
   terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
   terminal.setProgramStatus({ app: "gentle-shell", state: "idle", message: "" });
   assert.deepEqual(calls.map((c) => c.state), ["idle", "done", "idle"], "nothing was corrected without a channel");
+});
+
+// J3 attack round (jd-judge-a/b): each case pins one finding that was proven real.
+
+test("(t) shutdown while a correction is live hands the row back to the host", () => {
+  // JD-B-001, CRITICAL: /reload dropped the provenance without republishing, so the
+  // row stayed at working while the work drained.
+  const pi = makePi();
+  const { terminal, calls } = makeTerminal();
+  const { ctx } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  assert.equal(calls.at(-1).state, "working");
+  shutdown(pi, ctx);
+  assert.equal(calls.at(-1).state, "done", "leaving the session must not strand the row at working");
+});
+
+test("(u) the host disposing the widget releases the row and drops the session state", () => {
+  // JD-B-002: pi disposes the widget at the start of a reload, with no shutdown.
+  const pi = makePi();
+  const { terminal, calls } = makeTerminal();
+  const { ctx, widgets } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  assert.equal(calls.at(-1).state, "working");
+  widgets.at(-1).result.dispose();
+  assert.equal(calls.at(-1).state, "done", "dispose releases the correction");
+  terminal.setProgramStatus({ app: "gentle-shell", state: "idle", message: "newer" });
+  pi.events.emit("herdr:busy", { active: false });
+  return tick().then(() => {
+    assert.equal(calls.at(-1).state, "idle", "a stale revert must not overwrite a newer host status");
+  });
+});
+
+test("(v) a host clear drops the provenance, so a later drain reverts nothing", () => {
+  // JD-A-001: clear bypasses the decider, so the rule must still forget.
+  const pi = makePi();
+  const { terminal, calls } = makeTerminal();
+  const { ctx } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  assert.equal(calls.at(-1).state, "working");
+  terminal.setProgramStatus({ app: "gentle-shell", state: "clear" });
+  pi.events.emit("herdr:busy", { active: false });
+  return tick().then(() => {
+    assert.equal(calls.at(-1).state, "clear", "nothing may be republished over a cleared row");
+  });
+});
+
+test("(w) a raise arriving after the host settled corrects the row by itself", () => {
+  // JD-A-002: the correction used to exist only at host-publish time.
+  const pi = makePi();
+  const { terminal, calls } = makeTerminal();
+  const { ctx } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  assert.equal(calls.at(-1).state, "done");
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  return tick()
+    .then(() => {
+      assert.equal(calls.at(-1).state, "working", "a late raise must correct a terminal row");
+      assert.equal(calls.at(-1).message, "1 subagent");
+      pi.events.emit("herdr:busy", { active: false });
+      return tick();
+    })
+    .then(() => {
+      assert.equal(calls.at(-1).state, "done", "and the revert still works afterwards");
+    });
+});
+
+test("(x) a bus that refuses the second channel still leaves the first one usable", () => {
+  // JD-B-003: a throw on the second subscribe used to leak the first handler.
+  const pi = makePi();
+  const realOn = pi.events.on.bind(pi.events);
+  pi.events.on = (channel, handler) => {
+    if (channel === "gentle-ai:jobs-sidebar") throw new Error("this channel refuses");
+    return realOn(channel, handler);
+  };
+  const { terminal, calls } = makeTerminal();
+  const { ctx, widgets } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  assert.equal(widgets.length, 1, "the seam must still be installed");
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "x" });
+  assert.equal(calls.at(-1).state, "working", "the channel that did subscribe must still work");
+});
+
+test("(y) a shutdown right after a drain cancels the pending revert", () => {
+  // JD-B-006: deleting the timer clear or the coalescing guard left the suite green.
+  const pi = makePi();
+  const { terminal, calls } = makeTerminal();
+  const { ctx } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  pi.events.emit("herdr:busy", { active: false });
+  const before = calls.length;
+  shutdown(pi, ctx);
+  return tick().then(() => {
+    assert.equal(calls.length, before + 1, "the shutdown release publishes once and the timer never fires");
+    assert.equal(calls.at(-1).state, "done");
+  });
+});
+
+test("(z) a shutdown before any start does nothing and does not throw", () => {
+  const pi = makePi();
+  const { terminal, calls } = makeTerminal();
+  const { ctx } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  assert.doesNotThrow(() => shutdown(pi, ctx));
+  assert.equal(calls.length, 0);
 });

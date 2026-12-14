@@ -26,9 +26,11 @@ export interface BusySourcesOptions {
 /**
  * Subscribe both event sources, returning one detach for both.
  *
- * The change test is reference equality: the reducers return their input
- * untouched when a payload changes nothing, so a duplicate or malformed event
- * never wakes the reconciler.
+ * Each subscription is attempted on its own: a bus that accepts the first
+ * channel and throws on the second must still leave us able to unsubscribe the
+ * first (JD-B-003). The change test is reference equality: the reducers return
+ * their input untouched when a payload changes nothing, so a duplicate or
+ * malformed event never wakes the reconciler.
  */
 export function subscribeBusySources(options: BusySourcesOptions): () => void {
 	const handlerFor = (reduce: (state: RollupState, payload: unknown) => RollupState) => {
@@ -44,10 +46,17 @@ export function subscribeBusySources(options: BusySourcesOptions): () => void {
 		};
 	};
 
-	const detach = [
-		options.events.on(HERDR_BUSY_CHANNEL, handlerFor(applyHerdrBusy)),
-		options.events.on(JOBS_CHANNEL, handlerFor(applyJobsSnapshot)),
-	];
+	const detach: Array<() => void> = [];
+	for (const [channel, reduce] of [
+		[HERDR_BUSY_CHANNEL, applyHerdrBusy],
+		[JOBS_CHANNEL, applyJobsSnapshot],
+	] as const) {
+		try {
+			detach.push(options.events.on(channel, handlerFor(reduce)));
+		} catch {
+			// S8: one channel refusing to subscribe must not take the other with it
+		}
+	}
 
 	let detached = false;
 	return () => {

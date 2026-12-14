@@ -459,3 +459,35 @@ tests). S6 is amended: only the two bus channels feed the rollup. A fallback tha
 worse than none — the spec's "file-only homes go stale" limitation turned out to be the common case.
 `test/extension.test.mjs` case (o) now pins that an eventless session receives the host's statuses
 untouched. 64 tests green.
+
+**L28 (J3 attack round, 2026-12-15):** two blind adversaries on freeze `1f57e8a`, each told to break the
+package rather than review it — judge A on the state machine and parsers, judge B on lifecycle, host
+semantics and test honesty. 13 rows (1 CRITICAL, 5 WARNING, 7 SUGGESTION), every one reproduced by the
+judge and verified by the parent before acting.
+
+Fixed (with tests and mutations, all fatal):
+- **`/reload` stranded a corrected row at `working`** (B, CRITICAL). `session_shutdown` reset the rule
+  without republishing the replaced host state. Now `release()` hands the row back through the seam before
+  teardown. Case (t).
+- **Host disposing the widget without a shutdown** (B). pi does this at the start of a reload; the rule's
+  provenance survived and a later drain reverted over a newer host status. The widget `dispose` now runs
+  the same session reset. Case (u).
+- **`clear` never reset provenance** (A). The seam calls `onClear` before forwarding `clear` untouched.
+  Case (v).
+- **A raise arriving after the host's settle was never corrected** (A). `reconcile` now corrects a
+  terminal `lastHost` when work is pending, with a re-entrancy guard so the correction published through
+  the seam is not mistaken for a host status. Case (w).
+- **Partial subscription leaked the first handler** (B). Each `events.on` is attempted on its own.
+  Case (x).
+- **`installSeam` returning a no-op disposer** (A): it now returns `undefined` when it installed nothing,
+  so the caller cannot store a no-op over a real disposer. Seam cases (f) and (g) updated.
+- **The manifest "every suite" guard was a substring check** (B): a new `test/p.test.mjs` was satisfied
+  by `rollup.test.mjs`. Now token-exact.
+- Docs: README test count, the removed presence source in `state-model.md`.
+
+Recorded, not changed: `/reload` ordering means README's "load order does not matter" is false when
+gentle-pi's identity extension replays a cached corrected status (B); the `render: () => []` widget costs
+a blank line above the editor (B); a throwing getter still escapes the reducers, contained by the
+callers — "nothing throws" in the rollup header is about our own shapes (A); `session_shutdown` is
+session-blind if a host ever delivers shutdown after a newer start (A); timer-clear and coalescing have
+no failing test (B). 71 tests green, harness 6/6.

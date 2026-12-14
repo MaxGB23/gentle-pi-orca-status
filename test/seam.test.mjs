@@ -93,7 +93,7 @@ test("(e) disposing leaves a later wrapper installed and makes our layer a pass-
   assert.equal(terminal.setProgramStatus, later);
 });
 
-test("(f) installing twice adds one layer and the second disposer does nothing", () => {
+test("(f) installing twice adds one layer and the second install installs nothing", () => {
   const { terminal, calls, original } = makeTerminal();
   const first = [];
   const second = [];
@@ -107,8 +107,9 @@ test("(f) installing twice adds one layer and the second disposer does nothing",
     return undefined;
   });
   assert.equal(terminal.setProgramStatus, wrapped, "a second install must not stack a layer");
-  disposeSecond();
-  assert.equal(terminal.setProgramStatus, wrapped, "the second disposer must not unwrap");
+  // It installed nothing, so it has no disposer to hand back. Storing a no-op would
+  // later swallow the real one (JD-A-003).
+  assert.equal(disposeSecond, undefined, "a second install returns no disposer");
   terminal.setProgramStatus({ state: "done", app: "gentle-shell" });
   assert.equal(first.length, 1);
   assert.equal(second.length, 0);
@@ -118,14 +119,12 @@ test("(f) installing twice adds one layer and the second disposer does nothing",
   assert.equal(terminal.setProgramStatus, original);
 });
 
-test("(g) a terminal without a function setProgramStatus yields a no-op disposer and does not throw", () => {
+test("(g) a terminal without a function setProgramStatus installs nothing and does not throw", () => {
   const terminal = {};
   let dispose;
   assert.doesNotThrow(() => {
     dispose = installSeam(terminal, () => ({ state: "working", message: "2 subagents" }));
   });
-  assert.equal(typeof dispose, "function");
+  assert.equal(dispose, undefined, "nothing was installed, so there is no disposer to store");
   assert.equal(terminal.setProgramStatus, undefined, "nothing may be installed on such a terminal");
-  assert.doesNotThrow(() => dispose());
-  assert.equal(terminal.setProgramStatus, undefined);
 });

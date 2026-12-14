@@ -19,13 +19,23 @@ const installed = new WeakSet<Terminal>();
  * identity wrapper: install outermost, dispose on shutdown, and never clobber a
  * wrapper installed later.
  *
- * Returns the disposer. Calling it marks this layer inactive; the layer restores
- * the original method only when it is still the installed one.
+ * `onClear` runs when the host clears the status. `clear` still bypasses the
+ * decider untouched; the callback only exists so the rule can forget what it
+ * replaced instead of reverting into a row the host already cleared (JD-A-001).
+ *
+ * Returns the disposer, or `undefined` when nothing was installed — a terminal
+ * without the method, or one this module had already wrapped. The caller must
+ * not treat `undefined` as a disposer: storing it would swallow a real one
+ * (JD-A-003).
  */
-export function installSeam(terminal: Terminal, decide: StatusDecision): () => void {
+export function installSeam(
+	terminal: Terminal,
+	decide: StatusDecision,
+	onClear?: () => void,
+): (() => void) | undefined {
 	const original = terminal.setProgramStatus;
-	if (typeof original !== "function") return () => {};
-	if (installed.has(terminal)) return () => {};
+	if (typeof original !== "function") return undefined;
+	if (installed.has(terminal)) return undefined;
 
 	let active = true;
 	const wrapped = function (this: Terminal, status: ProgramStatus): void {
@@ -36,6 +46,7 @@ export function installSeam(terminal: Terminal, decide: StatusDecision): () => v
 		// S5: clearing a status is not a state transition; it must reach the host
 		// untouched, and no rule is allowed to see it.
 		if (status.state === "clear") {
+			onClear?.();
 			original.call(terminal, status);
 			return;
 		}

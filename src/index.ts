@@ -86,21 +86,46 @@ export function createOrcaStatusExtension(
 			}
 		};
 
+		/**
+		 * Hand the row back to the host if this extension is leaving while a
+		 * correction is live. Without it, `/reload` (or the host disposing the
+		 * widget) leaves the row at `working` with nothing left to clear it
+		 * (JD-B-001, CRITICAL). Runs through the seam while the seam still exists.
+		 */
+		const release = (): void => {
+			let replaced: ProgramStatus | undefined;
+			try {
+				replaced = rule.takeReplaced();
+			} catch {
+				replaced = undefined;
+			}
+			if (!replaced) return;
+			// The row must read as drained for the correction to pass the seam untouched.
+			rollup = EMPTY_ROLLUP;
+			try {
+				publisher?.({ ...replaced });
+			} catch {
+				// S8: releasing is best effort
+			}
+		};
+
 		/** Drop everything a session owned. Safe to call at any point, including twice. */
 		const resetSession = (): void => {
+			release();
 			if (revertTimer !== undefined) {
 				clearTimeout(revertTimer);
 				revertTimer = undefined;
 			}
 			detach?.();
 			detach = undefined;
-			disposeSeam?.();
+			const cleanup = disposeSeam;
 			disposeSeam = undefined;
 			publisher = undefined;
 			rollup = EMPTY_ROLLUP;
 			// Provenance dies with the session: the next one never published the
 			// status a revert would be replacing (J2, both judges).
 			rule.reset();
+			cleanup?.();
 		};
 
 		/**
@@ -147,10 +172,25 @@ export function createOrcaStatusExtension(
 				// `terminal` is reachable only from a widget factory, never from here.
 				if (ctx.mode !== "tui" || !ctx.hasUI) return;
 				ctx.ui.setWidget(WIDGET_KEY, (tui) => {
-					const cleanup = installSeam(tui.terminal, decide);
-					publisher = (status) => tui.terminal.setProgramStatus(status);
+					const cleanup = installSeam(tui.terminal, decide, () => rule.reset());
+					if (!cleanup) {
+						// Nothing was installed (a terminal without the method, or one already
+						// wrapped). Storing a no-op disposer would swallow a real one later.
+						return { render: () => [], invalidate() {} };
+					}
 					disposeSeam = cleanup;
-					return { render: () => [], invalidate() {}, dispose: cleanup };
+					publisher = (status) => tui.terminal.setProgramStatus(status);
+					return {
+						render: () => [],
+						invalidate() {},
+						dispose: () => {
+							// The host can dispose a widget without a session_shutdown — pi does
+							// exactly that at the start of a reload. Release the row and drop the
+							// session's state here too (JD-B-002).
+							if (disposeSeam === cleanup) resetSession();
+							else cleanup();
+						},
+					};
 				});
 			} catch {
 				// A partial session is worse than none: leave nothing subscribed.

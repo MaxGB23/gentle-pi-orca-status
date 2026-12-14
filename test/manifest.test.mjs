@@ -89,5 +89,6 @@ test("T1: the npm test script covers every suite under test/", () => {
   const dir = resolve(root, "test");
   const suites = readdirSync(dir).filter((f) => f.endsWith(".test.mjs"));
   assert.ok(suites.length > 0, "no suites found under test/");
-  for (const s of suites) assert.ok(pkg.scripts.test.includes(s), "npm test omits " + s);
+  const tokens = pkg.scripts.test.split(/\s+/);
+  for (const s of suites) assert.ok(tokens.includes("test/" + s), "npm test omits " + s);
 });

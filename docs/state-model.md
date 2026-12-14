@@ -33,7 +33,7 @@ Precedence: `blocked` > `working` > `idle`/`done`.
 | `clear` | any | unchanged |
 | `done` or `idle` | nothing pending | unchanged |
 | `done` or `idle` | subagents and/or jobs pending | `working` + `msg` with counts |
-| `done` or `idle` | only queued work in another panel | `working` + `msg` naming the queue |
+| `done` or `idle` | — | `working` + `msg` naming the queue |
 
 ## State diagram
 
@@ -61,7 +61,7 @@ forwarded.
 |---|---|
 | **row** | Orca's per-pane agent status entry in `last-status.db`. |
 | **settle** | pi's `agent_settled`: "pi will not continue running automatically". Not the same as "no work left". |
-| **busy rollup** | The combined pending-work count built from the three sources above. |
+| **busy rollup** | The combined pending-work count built from the two event sources above. |
 | **row-holding child** | A child record that keeps a parent row non-terminal in Orca's projector. Measured: `working` and `waiting` hold; `done` and `error` are dropped, and `idle` maps to `idle`. |
 | **paneKey** | Orca's identity for a pane, `<tabId>:<leafId>` (or `<tabId>:<paneRuntimeId>` when the leaf id is not handle-shaped). It is embedded in the store's row key as `entry\<paneKey>`, not stored as a column. |
 
