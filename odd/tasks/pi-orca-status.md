@@ -169,7 +169,7 @@ file stays the execution ledger (specs, tasks, log).
 - [x] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
 - [x] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
       GREEN procedures documented with their commands.
-- [ ] T7 — Publish: npm with `pi-package`, tag, and install instructions verified on a clean
+- [ ] T7 — Release as a remote repository (S9 as amended by L22): push, install instructions verified on a clean
       gentle-shell home.
 - [ ] T8 — Draft the upstream issue from S12 for the owner's approval.
 - [x] J1 — Judge this plan with `funky-judge` before the first source write: `PAIR`, two blind judges,
@@ -382,3 +382,13 @@ two-round cap is spent, and a third round is an owner decision. Eight mutations 
 code and all are fatal; the second `session_start` test was added because the first version of the
 session reset survived mutation.
 
+
+**L22 (owner decision, 2026-12-14):** distribution changed. Verbatim:
+> "Nada de npm, solo repo en remoto. Mañana lo probaré yo en una instalación local en mi orca principal.
+> Es un escenario real que nos dará un veredicto para saber si amerita release en npm."
+
+So: a private remote repository (`github.com/MaxGB23/gentle-pi-orca-status`) is the deliverable, and npm is
+deferred behind a real-pane verdict. `docs/install-local.md` carries the procedure the owner will run: RED
+without the extension, GREEN with it, an idle neighbouring pane as the fallback check, and the read-only
+database snapshot as evidence. S9 amended in place; the manifest, peer declarations and `pi-package`
+keyword stay, because they are what makes a later npm publication cheap rather than a rewrite.

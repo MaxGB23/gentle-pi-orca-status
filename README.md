@@ -11,14 +11,22 @@ It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is invo
 real-session harness (`npm run harness`); T7 (publish) and T8 (the upstream issue) remain. The
 execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
-## Quick path (planned)
+## Install
 
-1. `pi install npm:gentle-pi-orca-status` — or `git:github.com/<owner>/gentle-pi-orca-status`.
-2. Restart the session. The extension installs the wrapper from a `ui.setWidget`/`setHeader`/`custom`
-   factory — `session_start` hands no terminal — and it must load after gentle-pi's own extension so it
-   wraps the identity stamp rather than being wrapped by it.
-3. Start a background subagent or a background job, let the turn end.
-4. Look at the pane row in Orca: it must stay `working` with a count, not `done`.
+Not published to npm. Two routes, both loading `src/index.ts` straight from the `pi` key in
+`package.json`:
+
+- **From the repository**: `pi install git:github.com/MaxGB23/gentle-pi-orca-status` (private; you need
+  access).
+- **From a local checkout**: `pi install /path/to/gentle-pi-orca-status` — pi loads the directory from
+  its resolved path without copying it, so an edit here is live after `/reload`.
+
+Then restart the session (or `/reload`) so `session_start` runs. The extension installs its wrapper from
+a `ui.setWidget` factory, because `session_start` hands no terminal and no other lifecycle event does.
+Load order against gentle-pi's own identity wrapper does not matter: that wrapper forces `app` and this
+one copies `state`/`message` from the host status, so either nesting keeps the identity intact.
+
+The step-by-step real-pane procedure is in `docs/install-local.md`.
 
 ## The change in one table
 

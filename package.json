@@ -36,5 +36,14 @@
     "@earendil-works/pi-tui": "*",
     "@types/node": "^22.0.0",
     "typescript": "^7.0.2"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MaxGB23/gentle-pi-orca-status.git"
+  },
+  "homepage": "https://github.com/MaxGB23/gentle-pi-orca-status#readme",
+  "bugs": {
+    "url": "https://github.com/MaxGB23/gentle-pi-orca-status/issues"
+  },
+  "author": "MaxGB23"
 }
