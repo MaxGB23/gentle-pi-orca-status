@@ -2,7 +2,7 @@
 // The forbidden-token list is assembled from parts on purpose: this file asserts their absence.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -71,4 +71,14 @@ test("T1: the entry is an empty ExtensionFactory with no behaviour", () => {
   assert.match(entry, /=>\s*\{\s*\}/, "factory body must be empty");
   assert.doesNotMatch(entry, /_pi\./, "factory must not touch the pi API");
   assert.doesNotMatch(entry, /pi\.(on|events|register\w*|send\w*|ui)\b/, "must not publish or register");
+});
+
+test("T1: the npm test script covers every suite under test/", () => {
+  // Auto-discovery would be nicer, but a glob that matches nothing exits 0 with zero tests:
+  // a green CI that ran nothing. The script therefore names its file, and this assertion is
+  // what fails when a new suite is added and the script is not updated.
+  const dir = resolve(root, "test");
+  const suites = readdirSync(dir).filter((f) => f.endsWith(".test.mjs"));
+  assert.ok(suites.length > 0, "no suites found under test/");
+  for (const s of suites) assert.ok(pkg.scripts.test.includes(s), "npm test omits " + s);
 });
