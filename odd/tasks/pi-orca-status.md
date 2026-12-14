@@ -161,7 +161,7 @@ file stays the execution ledger (specs, tasks, log).
 
 - [x] T1 — Bootstrap the repository: package skeleton, `pi` manifest, `peerDependencies`, README
       with non-affiliation notice, LICENSE, CI running `tsc --noEmit` on Windows and Linux.
-- [ ] T2 — Identity-preserving `setProgramStatus` wrapper (S5), with unit tests proving `app` is
+- [x] T2 — Identity-preserving `setProgramStatus` wrapper (S5), with unit tests proving `app` is
       never mutated and `clear` passes through untouched. T2 also carries the load-time compatibility check S4b now requires.
 - [ ] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
       payload shapes.
@@ -247,3 +247,5 @@ the local harness now runs pi **1.9.0** (the plan cites 1.8.0) with gentle-pi
 pi **1.10.0** and gentle-pi **5.3.0**. Every gentle-pi citation in `docs/references.md` was read
 against 5.1.0-main, so T2 must re-verify the seam, the reporter's event set and dedupe, the identity
 wrapper's gating and the two job channels against the builds now installed before any code is written.
+
+**L14 (implementation, 2026-12-14):** T2 delivered at the commit above. `installSeam` follows gentle-pi's own wrapper shape — install inside a `ui.setWidget` factory, dispose on `session_shutdown`, restore only when the method is still ours — and adds the structural identity guard: the outgoing status is a copy of the host's, and only `state` and `message` can come from the decision, so `app` is unreachable to a buggy decider. `clear` bypasses the decision entirely. The entry gates child sessions first, then refuses anything whose `PI_PROGRAM_STATUS_APP` is not `gentle-shell` with one stderr line: that line is the S4b check, because pi suppresses peer installation and the manifest cannot fail loudly on its own. `decideStatus` returns `undefined`; T4 replaces that body, not the seam. One config decision was needed and taken with evidence: `allowImportingTsExtensions` in `tsconfig.json`, because tsc on `nodenext` demands `.js` while Node's type stripping demands the real `.ts` — and gentle-pi itself imports that way (`extensions/gentle-agents.ts:75`), since pi loads these sources through jiti with no build step. 22 tests; five mutations were run by the parent and every one is fatal: a decision that sets `app`, a removed `clear` short-circuit, an unconditional restore, a removed double-install guard, and a dead child guard.
