@@ -12,7 +12,8 @@ is implemented yet except where a row says `Commit:`.
   juntas". `files` ships runtime only.
 - **S3** — "la principal será la 2". `docs/images/readme-main.jpeg` is the README main image.
 - **S4** — "añadelas a un dir de propuestas o candidatas, no quiero perderlas por ahora". Rejected
-  candidates live in `notes/image-candidates/`, untracked.
+  candidates live in `notes/image-candidates/`, which `.gitignore:12` ignores: kept on disk only, so a
+  `git clean -X` or a disk loss removes them.
 - **S5** — "Corrige el claim". The README load-order claim is corrected to match the ledger.
 - **S6** — "delega un subagente a que explore las politicas de contribucion de nuestros otros proyectos, y
   nos diga cuales aplican a este, ya que este no debe copiarlas, es un producto sencillo que requiere lo
@@ -21,6 +22,9 @@ is implemented yet except where a row says `Commit:`.
   it prevents; a task with no such failure is dropped.
 - **S8** — "no afirmemos algo sin evidencia". A premise about another program stays a hypothesis until it
   is measured or cited.
+- **S9** — "funcionamos sin herdr, somos agnosticos, unicamente gentle shell y orca". The extension depends on
+  gentle-shell and Orca's OSC 7501 parsing only; `herdr:busy` is a channel name that `gentle-agents` emits
+  with no herdr guard, not a transport.
 
 ## Claims (what a judge can falsify)
 
@@ -30,10 +34,10 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
 |---|---|---|
 | D1 | `npm pack --dry-run` prints 8 files: `LICENSE`, `README.md`, `package.json`, 5 files of `src/`; at `43b8511` the sizes were 12.2 kB packed and 32.7 kB unpacked (they drift with README edits; re-run the command). | `npm pack --dry-run` |
 | D2 | Before commit `ebff73a` the same command printed 15 files (7 of them under `docs/`), 33.4 kB packed, 91.1 kB unpacked. | `git archive 0cfba2c \| tar -x -C <tmp>` then `npm pack --dry-run` in `<tmp>` |
-| D3 | `npm test` runs 71 passing tests over 6 suites; `package.json` names all 6; `test/manifest.test.mjs:85-94` (assertion at line 93) fails when a suite under `test/` is not named in the script. | re-run `npm test` |
+| D3 | `npm test` runs 71 passing tests across 6 test files (the runner prints `suites 0`: it reports no suite objects); `package.json` names all 6; `test/manifest.test.mjs:85-94` (assertion at line 93) fails when a file under `test/` is not named in the script. | re-run `npm test` |
 | D4 | `test/manifest.test.mjs:41-55` pins CI actions, runner names, the three commands and the absence of publish/release; `:61` pins the lockfile root version to `package.json`. | read `test/manifest.test.mjs` |
 | D5 | No file of `src/`, `test/` or `tools/` reads `docs/` at runtime, and no test mentions `files`. | `grep -rn docs src test tools` |
-| D6 | `main` lacks `src/`, `docs/install-local.md` and `docs/images/readme-main.jpeg`; the README image and docs links point at `main`, so they resolve only after merge. The branch is ahead of `main` and gets further ahead with every commit (`git rev-list --count main..HEAD`: 43 at `43b8511`). | `git ls-tree -r --name-only main` |
+| D6 | `main` lacks `src/`, `docs/install-local.md` and `docs/images/readme-main.jpeg`. Six of the seven docs the README links already exist on `main`, so the docs table resolves now; only the `docs/install-local.md` link and the image resolve after merge. The branch is ahead of `main` and gets further ahead with every commit (`git rev-list --count main..HEAD`: 43 at `43b8511`). | `git ls-tree -r --name-only main` |
 | D7 | `package.json` declares neither `engines` nor `scripts.prepublishOnly`. | read `package.json` |
 | D8 | The host floors are: `@earendil-works/pi-coding-agent@1.10.0` declares `engines.node >=22.19.0`; `gentle-pi@5.3.0` declares `^22.19.0 \|\| >=23.6.0` (installed `node_modules`). Their intersection is gentle-pi's range: `^22.19.0 \|\| >=23.6.0`. | `node_modules/*/package.json` |
 | D9 | Neither sibling project uses DCO or CLA. Both require issue-first; `funky-secure` labels an issue `status:approved` before it is workable, names the branch pattern `type/description`, requires one `type:*` label and runs `pr-policy` on pushes to `main`. | `M:/funky-forge-v2/CONTRIBUTING.md:6-24`; `M:/funky-secure-v2/CONTRIBUTING.md:39-42,69-71,80-81,145` |
@@ -42,22 +46,28 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
 
 ## Considered inputs and failure paths (round `r1-release-prep`, Q8)
 
-- **Install without gentle-shell.** `peerDependencies.gentle-pi >=5.1.0` is not optional, so a plain-pi
-  install gets an unresolved peer; the README already says plain pi is a deliberate no-op, and
-  `test/extension.test.mjs` case (h) pins the `PI_PROGRAM_STATUS_APP` check. No new task.
+- **Install without gentle-shell.** `peerDependencies.gentle-pi >=5.1.0` is not optional. What npm does
+  with that peer was not measured here (npm >= 7 auto-installs peers or fails with ERESOLVE rather than
+  leaving one unresolved — unverified); the README already says plain pi is a deliberate no-op, and
+  `test/extension.test.mjs` disables the no-op check at case (h). No new task.
 - **Node 23.0–23.5.** Inside pi's `>=22.19.0` but outside gentle-pi's `^22.19.0 || >=23.6.0`; any
   `engines` value must use the intersection (D8).
 - **Publish is immutable.** A published `0.1.0` cannot be replaced; the only routes are deprecate or
   `0.1.1`. A bad publish is superseded, never unpublished; no rollback is promised.
 - **Release workflow (T7)** runs on tags and needs `id-token: write`; whatever publish-time script exists
   then fires inside CI, not on a laptop.
+- **Publish ordering (round 2).** T7's tag publish must follow the merge to `main`: publishing first
+  ships a public npm README whose image and `docs/install-local.md` link are 404 until the merge lands.
+- **Trusted publisher (round 2).** `id-token: write` alone does not authenticate; the trust relationship
+  on npmjs.com (repository + workflow) has to be configured, or the tag job fails at publish.
 
 ## Tasks
 
 - **T1** — `engines.node` in `package.json`, value `^22.19.0 || >=23.6.0` (D8 intersection). **Open owner
-  decision**: under S7 the judges found no observed failure it prevents — npm treats `engines` as
-  advisory and prints a warning at install. One line of metadata, zero runtime cost, but it is a signal,
-  not a gate: keep only if you name the observed failure, otherwise drop it. Acceptance if kept: one
+  decision**: under S7 the judges found no observed failure it prevents. `engines` is expected to be
+  advisory in npm (a warning at install) — a premise about npm that was not measured or cited here (S8).
+  One line of metadata, zero runtime cost, but a signal and not a gate: keep only if you name the
+  observed failure, otherwise drop it. Acceptance if kept: one
   assertion pinning the value in `test/manifest.test.mjs`, `npm test` green, tarball file set unchanged.
   Commit: —
 - **T2** — DROPPED (S7, both judges agree): `prepublishOnly` would add a publish-time gate that CI
@@ -68,15 +78,16 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
   Commit: —
 - **T4** — DROPPED as overengineering (S7): pinning CI runner labels to exact images and SHA-pinning
   actions. No observed failure it prevents.
-- **T5** — README/docs polish at T7: recompute every number the README states (test total, file count),
-  and say plainly that docs links and the image resolve only after merge (D6). Commit: —
+- **T5** — README/docs polish at T7: recompute the numbers the README states (today only the test total,
+  `71 tests` at `README.md:12`; the README states no file count). Commit: —
 - **T6** — contribution policy: an owner decision, not a task yet. Option A: no `CONTRIBUTING.md`; three
   lines in the README (conventional commits, run `npm test` and `npm pack --dry-run`, issues welcome).
   Option B: a short `CONTRIBUTING.md` carrying only those three lines. Everything else from the siblings
   is dropped (S6, S7). Commit: —
-- **T7** — deferred to the publish task: tag-triggered release workflow, `id-token: write`, tag==version
-  guard, a `npm publish --dry-run` before the real publish, and the decision on `--provenance` (both
-  siblings avoided it). Commit: —
+- **T7** — deferred to the publish task, and it starts only after the branch merges (D6): configure the
+  npm trusted publisher for this repository and workflow, then a tag-triggered publish with
+  `id-token: write`; decide `--provenance` there (both siblings avoided it). Any extra guard
+  (tag==version check, dry-run step) is added at T7 only if it prevents an observed failure (S7). Commit: —
 - **T8** — deferred to the backlog session (obs 1942). Commit: —
 
 ## Adjudication — round `r1-release-prep`
@@ -88,7 +99,8 @@ Artifact frozen: `odd/tasks/release-prep.md` at commit `43b8511fae3f43619c78a908
 returned. Judges: verdicts are the parent's; the parent verified each finding before it became work
 (rule 8).
 
-Verify, decision before launch: met (the artifact carries counts and exit codes).
+Verify, decision before launch: met — the round-1 artifact carried counts; the exit codes quoted below
+came from the parent's runs, not from the artifact.
 Verify, result: the parent ran `npm test` → exit 0, 71/71, and `npm pack --dry-run` → exit 0, 8 files,
 12.2 kB / 32.7 kB packed/unpacked. Prior-commit sizes re-run by the parent through `git archive 0cfba2c`
 into a temporary directory → 15 files, 33.4 kB / 91.1 kB.
@@ -114,6 +126,36 @@ for both (JD-A-008 for Q5, JD-A-012 for Q9).
 Deferred rows: none. Working record `.judge/r1-release-prep/` stays until round `r2` closes, then the
 parent deletes it.
 
+## Adjudication — round `r2-release-prep`
+
+Artifact frozen: `odd/tasks/release-prep.md` at commit `59c2099ee70287b43ada376cfcf8c786dea4b3f9`, blob
+`ea1d87e86789e557f149a545a8155f111cb17368`, 131 lines; corrections range `43b8511..59c2099` (+72/-19).
+Mode PAIR, purpose `cover`: `jd-judge-a` (`opencode-go/deepseek-v4.1-flash`, task `mxnwgli1-5-ikm7`, 7
+rows) and `jd-judge-b` (`opencode-go/muse-spark-1.3-contributor`, task `mxnwglij-6-lycl`, 6 rows); 8
+questions, 13 rows returned, 0 refuted. Cap reached: this is round 2 of 2 for this artifact; a third
+would be a human decision.
+
+Verify, decision before launch: met — the round-2 artifact carries counts and its round-1 record quotes
+exit codes. Verify, result: the parent re-ran `npm test` (exit 0, 71/71) and `npm pack --dry-run` (exit 0,
+8 files); no new measurement was needed beyond `git ls-tree -r --name-only main` and the README grep.
+
+| Finding | Verdict | Fact that decided it |
+|---|---|---|
+| JD-A-001 (D6 overstates what main lacks) | **confirmed, CRITICAL** | `git ls-tree -r --name-only main` lists six of the seven linked docs; only `docs/install-local.md` and `docs/images/readme-main.jpeg` are absent. D6 rewritten; T5 no longer promises a false README statement. |
+| JD-A-002, JD-B-R2 ("6 suites") | **confirmed** | `npm test` prints `tests 71` and `suites 0`; six is the number of test files. D3 now says test files and states what the runner prints. |
+| JD-A-003, JD-B-R4 (unmeasured npm premises) | **confirmed** | T1's "advisory" sentence and the gentle-pi 5.1/5.2 floors were stated as fact; S8 applies. T1 now marks the npm behaviour as an unmeasured premise. |
+| JD-B-R1 (round-1 verify basis) | **confirmed** | the round-1 artifact carried counts, not exit codes; the exit codes were the parent's runs. Wording fixed. |
+| JD-A-004 (trusted publisher not configured) | **confirmed** | `id-token: write` alone does not authenticate; the npm trust relationship for repository+workflow must exist. Added to T7 and to the considered inputs. |
+| JD-A-005, JD-B-R3 (publish before merge) | **confirmed** | no step ordered T7 after the merge; now D6 and T7 say so, and the gap is listed as a considered failure path. |
+| JD-A-006 (T7 pre-commits guards under S7) | **confirmed** | tag==version and a dry-run step were promised with no failure named, and neither sibling runs `--dry-run`. T7 now names only the trusted publisher, the tag publish and the `--provenance` decision; extra guards need an observed failure. |
+| JD-A-007 (T5 names a non-existent file count) | **confirmed** | `README.md:12` states `71 tests` and no file count. T5 fixed. |
+| JD-B-R5 (peer behaviour in npm >= 7) | **confirmed** | stated as fact without measurement; now marked unverified. |
+| JD-B-R6 (candidates are ignored, not untracked) | **confirmed** | `.gitignore:12` (`notes/`) hides `notes/image-candidates/`, so `git clean -X` or disk loss removes them; S4 now says ignored. |
+
+Questions with no row: Q1 and Q3 (both judges), Q7 (`jd-judge-b`); `jd-judge-a` returned JD-A-006 and
+JD-A-007 for Q7. Deferred rows: none. Round 2's corrections are unjudged by construction (the cap is two
+rounds); they are listed here so a later reader knows what no judge saw.
+
 ## Log
 
 - **L1** — verbatim, 2026-12-15: "no puedo regenerar, la principal será la 2. Version 0.1.0 inicial. Creo
@@ -129,3 +171,5 @@ parent deletes it.
 - **L3** — verbatim: "crea un plan, y delega funky judge, para ver qué dicen, la idea es atacar datos
   mencionados, y tambien que el juez b nos diga posibles edge cases que no estamos considerando, siempre
   sin sobreingeniería".
+- **L4** — verbatim, 2026-12-15: "Entonces funcionamos sin herdr, somo agnosticos, unicamente gentle
+  shell y orca". Recorded as S9.
