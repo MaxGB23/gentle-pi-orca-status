@@ -23,7 +23,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types test/manifest.test.mjs test/seam.test.mjs test/extension.test.mjs test/rollup.test.mjs"
+    "test": "node --test --experimental-strip-types test/manifest.test.mjs test/seam.test.mjs test/extension.test.mjs test/rollup.test.mjs test/rule.test.mjs"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
