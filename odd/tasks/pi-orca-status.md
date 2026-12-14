@@ -438,3 +438,13 @@ points either at the session having ended or at Orca dropping the row on its own
 Recorded together with the design observation that a persistent resting row ("Inactivo") is more
 informative than an empty project panel; whether that needs a new rule (publishing `idle` instead of the
 host's `done` when nothing is pending) is an owner decision, not a defect.
+
+**L26 (probe transcript, 2026-12-15):** owner ran the probe in a real Orca pane
+(`C:/Users/cb147/orca-probe.jsonl`, 10 statuses). Reading: two `working` entries carry our
+`"1 job"` message, so the extension corrects in the real host; `app: "pi"` is an artefact of the probe
+being innermost (gentle-pi's identity wrapper forces `gentle-shell` outside us); the host publishes
+`working` with no message between turns and pi's reporter attaches `getSessionName()`, which is the
+directory name the owner saw. **No `clear` was forwarded at all**, so pi never stopped the terminal:
+the G row was not withdrawn by pi. When the pane rests, Orca shows its own pi agent-hook row
+(π, "Inactivo") — the same one funky-forge shows — instead of the OSC 7501 facet. That is Orca's row
+priority, outside S1. The earlier L25 question is settled: no clear, no pi-side defect.
