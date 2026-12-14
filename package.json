@@ -1,0 +1,35 @@
+{
+  "name": "gentle-pi-orca-status",
+  "version": "0.0.0",
+  "private": false,
+  "description": "Accurate Orca agent status for gentle-shell sessions (requires gentle-pi)",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "orca",
+    "gentle-shell"
+  ],
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "gentle-pi": ">=5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2"
+  }
+}
