@@ -54,7 +54,7 @@ name and description, so this line carries the honesty obligation.
   host does not fail here. The loud failure has to be a load-time check in the entry — one log line and
   a clean return when the gentle-pi channels are absent — and that check is part of T2's acceptance. If a
   runtime import of `gentle-pi` ever lands, it becomes a bundled dependency, not a peer.
-- README opens with "requires gentle-shell / gentle-pi >= 5.1.0; in plain pi this package does
+- README states, in its requirements section, "requires gentle-shell / gentle-pi >= 5.1.0; in plain pi this package does
 nothing" and a non-affiliation notice for both Stably (Orca) and Gentle Programming.
 - If the upstream maintainer objects to the embedded package name, rename early: before the
 first publish it costs nothing, after it costs a deprecation.
