@@ -13,14 +13,16 @@ considering; if it does not, the earlier evidence was worth exactly what it cost
 ## Install
 
 ```bash
-pi install /m/extensions/gentle-pi-orca-status     # local directory, resolved, not copied
+gentle-shell install /m/extensions/gentle-pi-orca-status     # local directory, resolved, not copied
 # or, from inside the checkout:
-pi install .
+gentle-shell install .
 ```
 
-Then restart the session, or `/reload`. `pi install` writes the declaration to
-`~/.pi/agent/settings.json`; `pi config` shows what is enabled and lets you disable it again. Nothing is
-published, so there is no registry entry and no version to pin.
+Not `pi install`: a standalone Gentle Shell installation keeps its own agent home
+(`~/.gentle-shell/agent`) and its own `settings.json`, so a package installed through plain `pi` lands
+in `~/.pi` and this shell never sees it. Then restart the session, or `/reload`. The declaration lives in
+that home's `settings.json`; `pi config` (or `gentle-shell -- config`) shows what is enabled and lets you
+disable it again. Nothing is published, so there is no registry entry and no version to pin.
 
 ## RED first, then GREEN
 

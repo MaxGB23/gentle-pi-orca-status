@@ -393,3 +393,28 @@ deferred behind a real-pane verdict. `docs/install-local.md` carries the procedu
 without the extension, GREEN with it, an idle neighbouring pane as the fallback check, and the read-only
 database snapshot as evidence. S9 amended in place; the manifest, peer declarations and `pi-package`
 keyword stay, because they are what makes a later npm publication cheap rather than a rewrite.
+
+**L23 (real-pane verdict, owner, 2026-12-15):** GREEN in a real Orca pane, on a local install in the
+owner's main Orca. Observed: `working` with counts while a background job or subagent runs; the row
+returns to `done` when the work finishes; it goes `working` again when the orchestrator picks the output
+up; `done` when that turn ends; `idle` seconds later. Holds while switching tabs. Counts shown by Orca
+were `"Trabajando - 2 subage…"`, `"Trabajando - 1 job"` and `"Trabajando - 2 jobs"`, and they add and
+subtract correctly as jobs/subagents start and finish. That is the release verdict the plan asked for
+(L22), and the first evidence from a real host rather than a test double.
+
+Two corrections and one open observation from the same run:
+
+- **The install command is `gentle-shell`, not `pi`.** A standalone Gentle Shell installation has its own
+  agent home (`~/.gentle-shell/agent`, isolated by default per `gentle-shell --help`), so `pi install`
+  would land in `~/.pi` and never be seen. README and `docs/install-local.md` corrected.
+- **Parallel jobs + subagents showed only one kind of count.** Not a defect: our message is
+  `"2 subagents, 1 job"` and Orca renders it as `Trabajando - <message>` truncated at the panel width
+  (`2 subage…`), which is why a narrow panel appears to show only subagents or only jobs.
+- **`interrupted` appeared once, not reproduced.** Orca's row enum is exactly
+  `working|blocked|waiting|done` (`agent-status-types.js:17`), and `interrupted` is a field, not a state
+  (`:143`, recorded in `docs/claim-audit.md:35`). pi's wire states are
+  `idle|working|blocked|done|error|clear` with `kind: permission|question|auth` for `blocked`
+  (`pi-tui/dist/program-status.d.ts`). The rule's whitelist is `done|idle` only, so a `blocked` row — the
+  state pi uses while waiting on the user — passes through untouched, which is the specified precedence
+  `blocked > working > idle`. No defect is evidenced; recorded as an unexplained observation rather than
+  dismissed.

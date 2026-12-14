@@ -16,10 +16,14 @@ execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed
 Not published to npm. Two routes, both loading `src/index.ts` straight from the `pi` key in
 `package.json`:
 
-- **From the repository**: `pi install git:github.com/MaxGB23/gentle-pi-orca-status` (private; you need
-  access).
-- **From a local checkout**: `pi install /path/to/gentle-pi-orca-status` — pi loads the directory from
-  its resolved path without copying it, so an edit here is live after `/reload`.
+- **From the repository**: `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status` (private;
+  you need access).
+- **From a local checkout**: `gentle-shell install /path/to/gentle-pi-orca-status` — the directory is
+  loaded from its resolved path without copying it, so an edit here is live after `/reload`.
+
+`gentle-shell` is the command, not `pi`: a standalone Gentle Shell installation has its own agent home
+(`~/.gentle-shell/agent`) and its own `settings.json`, so a package installed with `pi install` lands in
+`~/.pi` and is never seen there. `pi install <path>` is the right form only for a plain pi installation.
 
 Then restart the session (or `/reload`) so `session_start` runs. The extension installs its wrapper from
 a `ui.setWidget` factory, because `session_start` hands no terminal and no other lifecycle event does.
