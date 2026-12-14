@@ -50,8 +50,9 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
   with that peer was not measured here (npm >= 7 auto-installs peers or fails with ERESOLVE rather than
   leaving one unresolved — unverified); the README already says plain pi is a deliberate no-op, and
   `test/extension.test.mjs` disables the no-op check at case (h). No new task.
-- **Node 23.0–23.5.** Inside pi's `>=22.19.0` but outside gentle-pi's `^22.19.0 || >=23.6.0`; any
-  `engines` value must use the intersection (D8).
+- **Node 23.0–23.5.** Inside pi's `>=22.19.0` but outside gentle-pi's `^22.19.0 || >=23.6.0`; those
+  users already get gentle-pi's own `EBADENGINE` warning at install. No `engines` field is added (T1
+  dropped).
 - **Publish is immutable.** A published `0.1.0` cannot be replaced; the only routes are deprecate or
   `0.1.1`. A bad publish is superseded, never unpublished; no rollback is promised.
 - **Release workflow (T7)** runs on tags and needs `id-token: write`; whatever publish-time script exists
@@ -63,13 +64,11 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
 
 ## Tasks
 
-- **T1** — `engines.node` in `package.json`, value `^22.19.0 || >=23.6.0` (D8 intersection). **Open owner
-  decision**: under S7 the judges found no observed failure it prevents. `engines` is expected to be
-  advisory in npm (a warning at install) — a premise about npm that was not measured or cited here (S8).
-  One line of metadata, zero runtime cost, but a signal and not a gate: keep only if you name the
-  observed failure, otherwise drop it. Acceptance if kept: one
-  assertion pinning the value in `test/manifest.test.mjs`, `npm test` green, tarball file set unchanged.
-  Commit: —
+- **T1** — DROPPED (S7; explorer and `funky-insano` agree after a measured npm probe: `engines` is
+  advisory — install exits 0 with `npm warn EBADENGINE` — and a hard gate only under `engine-strict`, so
+  it prevents no observed failure; below the host floor pi itself does not run and both peers already
+  print their own `EBADENGINE`). If ever overridden, the only correct value is the D8 intersection,
+  `^22.19.0 || >=23.6.0`, pinned by one assertion in `test/manifest.test.mjs`. Commit: —
 - **T2** — DROPPED (S7, both judges agree): `prepublishOnly` would add a publish-time gate that CI
   already covers with `npm run typecheck` and `npm test`, and no observed failure motivates it. Its
   acceptance was also unreachable without a real publish. Commit: —
