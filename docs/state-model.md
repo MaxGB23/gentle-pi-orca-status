@@ -82,3 +82,17 @@ forwarded.
       therefore be lost, and the next one must still be correct.
 - [ ] pi's reporter drops a status identical to the previous one (`dist/modes/interactive/program-status-reporter.js:96-99`),
       so the wrapper must not rely on re-sending the same payload to be seen.
+
+## What pi actually publishes (verified 2026-12-15, pi 1.9.0)
+
+Reading `dist/modes/interactive/program-status-reporter.js` and `pi-tui/dist/terminal.js`:
+
+- `working` while a run is active, `done` after a successful settle, `error` on a failed message,
+  `blocked` while a dialog is open (`kind: permission|question|auth`).
+- `working` and `done` carry `message: getSessionName()` — the message is the **session name**, which is
+  why Orca shows "Completado - <session name>" once this extension has reverted.
+- `idle` is published only in two cases: `reset()` ("forget the previous session's run, for example after
+  switching sessions") and an **aborted** settle. A normal completed turn rests at `done`, not `idle`.
+- `clear` is written by `Terminal.stop()`, i.e. when the pi process exits or is suspended. That — not a
+  turn ending — is what makes the row disappear from Orca.
+- `report()` deduplicates on the serialized status, so a repeated status is not re-sent.

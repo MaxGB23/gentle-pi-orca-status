@@ -418,3 +418,13 @@ Two corrections and one open observation from the same run:
   state pi uses while waiting on the user — passes through untouched, which is the specified precedence
   `blocked > working > idle`. No defect is evidenced; recorded as an unexplained observation rather than
   dismissed.
+
+**L24 (observation, 2026-12-15):** the owner saw the gentple-pi-orca-status row vanish after `done` instead
+of resting at "inactivo". Traced to the host, not to this package: `idle` is published by pi only on
+`reset()` (session switch) or an aborted settle, while a completed turn rests at `done`
+(`program-status-reporter.js:66-93`), and the row disappears when `Terminal.stop()` writes
+`state: "clear"` on exit or suspend (`pi-tui/dist/terminal.js:376-379`). This extension never publishes
+`clear` and passes it through untouched (`seam.ts`), so its only role in the sequence is the reverted
+`done` — and the "Completado - gentle-sh…" text is the host's own message (`getSessionName()`), restored
+by guard 3. No defect evidenced; the undocumented part (idle semantics) is now written into
+`docs/state-model.md`.
