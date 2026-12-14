@@ -33,6 +33,10 @@ flowchart LR
   S -->|OSC 7501| T[PTY] --> O[Orca] --> D[(row)]
 ```
 
+The `herdr:busy` edge is a channel name gentle-shell chose, not a dependency on herdr: gentle-shell emits
+that channel in every session, Orca included, and no herdr terminal or herdr extension has to be
+present. The package touches only gentle-shell's `setProgramStatus` path and Orca's OSC 7501 parsing.
+
 ## Components
 
 | Part | Responsibility | Notes |
