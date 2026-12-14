@@ -70,12 +70,16 @@ test("T1: gitignore covers generated artifacts and keeps judge output ignored", 
   }
 });
 
-test("T1: the entry is an empty ExtensionFactory with no behaviour", () => {
+test("T2: the entry exports the factory and keeps a default export", () => {
+  // Text can only prove wiring: that the entry pi loads exports both the factory
+  // and a default export. "No behaviour at import time" is not text-provable and
+  // is not attempted here — test/extension.test.mjs cases (h) and (i) prove it
+  // executably by calling the factory with an incompatible environment and with a
+  // child environment and asserting that nothing is registered. Keep the real
+  // proof there, not in a regex.
   const entry = read(pkg.pi.extensions[0]);
-  assert.match(entry, /:\s*ExtensionFactory\s*=/, "entry must be annotated with pi's own ExtensionFactory");
-  assert.match(entry, /=>\s*\{\s*\}/, "factory body must be empty");
-  assert.doesNotMatch(entry, /_pi\./, "factory must not touch the pi API");
-  assert.doesNotMatch(entry, /pi\.(on|events|register\w*|send\w*|ui)\b/, "must not publish or register");
+  assert.match(entry, /export default/);
+  assert.match(entry, /export function createOrcaStatusExtension/);
 });
 
 test("T1: the npm test script covers every suite under test/", () => {
