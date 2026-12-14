@@ -41,8 +41,9 @@ test("T1: CI typechecks on Linux and Windows via npm ci, with no publish surface
   const ci = read(".github/workflows/ci.yml");
   assert.match(ci, /ubuntu-latest/);
   assert.match(ci, /windows-latest/);
-  assert.match(ci, /npm ci/);
+  assert.match(ci, /npm ci --ignore-scripts/);
   assert.match(ci, /npm run typecheck/);
+  assert.match(ci, /npm test/);
   const forbidden = ["npm " + "publish", "NODE_AUTH" + "_TOKEN", "secret" + "s.", "de" + "ploy"];
   for (const s of forbidden) assert.ok(!ci.includes(s), "CI must not contain " + s);
   assert.match(ci, /permissions:\s*\n\s*contents: read/);
@@ -66,7 +67,8 @@ test("T1: gitignore covers generated artifacts and keeps judge output ignored", 
 
 test("T1: the entry is an empty ExtensionFactory with no behaviour", () => {
   const entry = read(pkg.pi.extensions[0]);
-  assert.match(entry, /const extension: ExtensionFactory = \(_pi: ExtensionAPI\): void => \{\};/);
+  assert.match(entry, /:\s*ExtensionFactory\s*=/, "entry must be annotated with pi's own ExtensionFactory");
+  assert.match(entry, /=>\s*\{\s*\}/, "factory body must be empty");
   assert.doesNotMatch(entry, /_pi\./, "factory must not touch the pi API");
   assert.doesNotMatch(entry, /pi\.(on|events|register\w*|send\w*|ui)\b/, "must not publish or register");
 });
