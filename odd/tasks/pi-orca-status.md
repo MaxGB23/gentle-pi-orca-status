@@ -167,7 +167,7 @@ file stays the execution ledger (specs, tasks, log).
       payload shapes.
 - [x] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
 - [x] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
-- [ ] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
+- [x] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
       GREEN procedures documented with their commands.
 - [ ] T7 — Publish: npm with `pi-package`, tag, and install instructions verified on a clean
       gentle-shell home.
@@ -310,3 +310,30 @@ plain-pi no-op (Q4) is the S4b line from T2. 10 new tests (69 total). Four of my
 were malformed rather than informative — one still caught its own throw, one disabled a flag instead of
 the behaviour, two broke syntax and collapsed the pass count; diagnosing that distinction is why the
 mutation pass is worth running.
+
+**L20 (implementation, 2026-12-14):** T6 delivered, and it earned its cost: it found a
+**shipping-blocking defect** that 69 green tests could not see. `src/index.ts` exported
+`createOrcaStatusExtension` as the default. pi loads the default and calls it as `factory(api)`, discarding
+the return value (`dist/core/extensions/loader.js:528`, `:561`), so the package loaded cleanly, registered
+zero handlers, installed no seam and reported nothing. Every unit test faked pi and called the factory
+itself; the manifest case only proved the file contains `export default`. Fixed by making the default
+export the factory (`export default function orcaStatusExtension(pi)`) and pinned by case (q), which
+calls the default export exactly as pi does.
+
+The harness itself: `tools/session-harness.mjs` builds a real `AgentSession` over
+`SettingsManager.inMemory()` and `SessionManager.inMemory()` — no credentials, no disk writes — and
+replaces only the UI. Phase 1 loads the **shipped entry** through `DefaultResourceLoader` with
+`additionalExtensionPaths`, which is the route `pi -e` and `pi.extensions` use, and requires the widget
+key to appear. Phase 2 proves the wiring through pi's **real** `EventBus`: idle passes through, a busy
+rollup turns `done` into `working` with "2 subagents", draining it reverts to the host's state, and a
+malformed payload changes nothing and throws nothing. Both phases pass (5/5). pi's real bus differs from
+the test fake in one way worth recording: `pi.events.on` wraps handlers in an async adapter that catches
+throws and reports them through the extension's `onError` binding instead of the emitter
+(`loader.js:436-455`), so a handler failure surfaces as a report, not as an exception.
+
+Exploration that bounded this: pi never runs a `setWidget` factory outside interactive mode
+(`runner.js:144` no-op UI, `rpc-mode.js:128-137` factories ignored, `docs/extensions.md:3295`), so a
+headless proof had to replace the UI context through `AgentSession.bindExtensions({uiContext, mode})`
+(`dist/core/agent-session.d.ts:818`). `tools/status-db.mjs` and `tools/probe-status.mjs` carry the
+read-only database side and the interactive transcription probe; the probe's load-order assumption is
+recorded as unverified until the first interactive run.
