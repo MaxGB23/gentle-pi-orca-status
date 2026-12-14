@@ -337,3 +337,48 @@ headless proof had to replace the UI context through `AgentSession.bindExtension
 (`dist/core/agent-session.d.ts:818`). `tools/status-db.mjs` and `tools/probe-status.mjs` carry the
 read-only database side and the interactive transcription probe; the probe's load-order assumption is
 recorded as unverified until the first interactive run.
+
+**L21 (J2, 2026-12-14):** blind PAIR on the implementation frozen at `bce2bf9`. `jd-judge-a` and
+`jd-judge-b` answered the same nine enumerated questions from the same frame, without seeing each other.
+29 rows between them, 3 CRITICAL-or-MAJOR agreements, 2 different CRITICALs. Every claim was verified
+before acting; none was rejected.
+
+**Findings that won:**
+- **Relabel flips the row terminal** (B, CRITICAL, not found by A). gentle-pi emits `{active:false}` then
+  `{active:true,label}` in one synchronous step (`extensions/gentle-agents.ts:2541-2542`); our handler
+  applied each event independently, so the revert published `done` while three subagents ran and nothing
+  re-corrected it. Reproduced with the shipped functions. Fixed with an `unref()`ed macrotask debounce;
+  the harness gained assertion 6 over pi's real bus.
+- **Presence pinned the row at `working` forever** (A, CRITICAL; B found the same source as MAJOR on
+  freshness). The file was mixed into the counts permanently, so one `queued:1` at start made the revert
+  unreachable — the exact defect D12/S7b exists to prevent. Fixed: presence is a real fallback, consulted
+  only while no channel has spoken; `running` is no longer mislabelled as a job because it is never
+  consulted once subagents are known.
+- **Provenance crossed session boundaries** (both, independently, with repros). Fixed with `reset()` at
+  every boundary; tests cover re-entry with and without a shutdown.
+- **Test (q) was environment-dependent** (both). `GENTLE_PI_AGENTS_CHILD=1 npm test` was 69/70: the one
+  test pinning the shipped export could not run in the environment the package is developed in.
+- **Presence had no freshness or bounds** (B). Now heartbeat-checked at gentle-pi's two minutes, 256 KiB
+  and 128 entries per directory, like upstream's reader.
+- **S8 holes in `session_start`** (B): a missing `pi.events`, a throwing `setWidget` or a throwing
+  presence reader could throw into the host or leak subscriptions. Guarded.
+- **Unpinned guards** (B): throwing unsubscribe and double `session_start` now have tests.
+- **Docs that said the opposite of the code** (both): the state-model whitelist was inverted, two
+  fallbacks were promised that no code implements, the architecture table promised a job label, and the
+  README still said "planning, nothing published" and that the load-time check was pending. All fixed.
+- **Published files** (A): `docs/` is now shipped, so the README links resolve.
+
+**Findings recorded instead of fixed:**
+- **S4b checks the environment, not the channels** (both). There is no runtime way to probe gentle-pi's
+  channels; a gentle-shell host with a pre-5.1.0 gentle-pi loads as a silent no-op. Stated in the README
+  and here rather than claimed as enforced.
+- **`decide`'s fail-open wrapper is unpinnable through the public surface**: the rule can only throw if
+  the rollup reader throws, and the extension's reader cannot. Kept as a defensive guard, like guard 2.
+- **The revert cannot fire in file-only homes** (S7b scope, already documented; the presence fix does not
+  change it).
+
+**Adjudication note:** the corrections in `fix: apply the J2 correction round` are **unjudged** — the
+two-round cap is spent, and a third round is an owner decision. Eight mutations were run on the corrected
+code and all are fatal; the second `session_start` test was added because the first version of the
+session reset survived mutation.
+
