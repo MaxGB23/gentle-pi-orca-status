@@ -92,8 +92,9 @@ slow a session. No blocking work on the turn path; any timer is `unref()`ed.
 
 **S9 — Distribution.** npm package with the `pi-package` keyword (eligibility for
 https://pi.dev/packages), manifest `"pi": { "extensions": [...] }`, host packages declared as
-`peerDependencies: "*"`. Installable as `pi install npm:gentle-pi-orca-status` or
-`git:github.com/<owner>/gentle-pi-orca-status`.
+`peerDependencies: "*"`. Installable as `pi install git:github.com/MaxGB23/gentle-pi-orca-status` (private
+repository) or from a local checkout with `pi install <path>`. **npm publication is deferred** until a
+real-pane verdict on the local install says a release is worth it (L22).
 README states non-affiliation with both Stably (Orca) and Gentle Programming (gentle-shell), and
 that it relies on Orca's OSC 7501 parsing plus gentle-shell's internal event channels.
 
