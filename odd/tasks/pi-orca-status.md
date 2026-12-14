@@ -156,7 +156,7 @@ file stays the execution ledger (specs, tasks, log).
 
 ## Tasks
 
-- [ ] T1 — Bootstrap the repository: package skeleton, `pi` manifest, `peerDependencies`, README
+- [x] T1 — Bootstrap the repository: package skeleton, `pi` manifest, `peerDependencies`, README
       with non-affiliation notice, LICENSE, CI running `tsc --noEmit` on Windows and Linux.
 - [ ] T2 — Identity-preserving `setProgramStatus` wrapper (S5), with unit tests proving `app` is
       never mutated and `clear` passes through untouched.
@@ -233,3 +233,14 @@ answered; Q3 is blocked by pi's root-record-only emitter.
 **L12 (migration, 2026-12-07):** the 7 artifacts moved into this repository byte-identically
 (sha256 checked against the staging copies). The staging tree under `M:\pruebas` is left in place;
 deleting it is the owner's decision.
+
+**L10 (implementation, 2026-12-14):** T1 delivered at `55eca7d` on `feat/package-skeleton`: manifest
+with `pi.extensions`, `pi-package` keyword, `peerDependencies` (`@earendil-works/pi-coding-agent: "*"`,
+`gentle-pi: ">=5.1.0"`), strict `tsconfig` with `noEmit`, an empty `ExtensionFactory` entry typed
+against pi's own declaration, MIT license, CI matrix over ubuntu/windows and node 22/24 running
+`npm ci` plus `tsc --noEmit`, and a committed lockfile. **Version drift found while bootstrapping:**
+the local harness now runs pi **1.9.0** (the plan cites 1.8.0) with gentle-pi
+**5.3.0-main.9e4aed3e13bf** (the plan cites 5.1.0-main.a71b949fc184), and the npm registry publishes
+pi **1.10.0** and gentle-pi **5.3.0**. Every gentle-pi citation in `docs/references.md` was read
+against 5.1.0-main, so T2 must re-verify the seam, the reporter's event set and dedupe, the identity
+wrapper's gating and the two job channels against the builds now installed before any code is written.
