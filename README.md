@@ -33,7 +33,9 @@ It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is invo
 
 - **gentle-shell / gentle-pi >= 5.1.0.** The job registry and the busy channels only exist there. The
   build verified on 2026-12-07 is `5.1.0-main.a71b949fc184`, a locally packed main tarball, so the
-  `5.1.0` floor is asserted by the documents and not yet by a released artifact.
+  `5.1.0` floor is asserted by the documents and not yet by a released artifact. The manifest declares
+  that floor but cannot enforce it: pi does not install peers automatically, so the extension checks at
+  load and does nothing, loudly, when the channels it needs are missing.
 - **Orca 1.4.x** parsing OSC 7501. Verified against 1.4.292 on Windows; the original investigation read
   1.4.274, whose sources are no longer present on this machine.
 - In **plain pi** this package is a deliberate no-op: `pi` core has no job subsystem, so there is

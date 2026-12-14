@@ -49,8 +49,11 @@ package rather than in the name.
 - `description` names the dependency in one line, e.g. "Accurate Orca agent status for
 gentle-shell sessions (requires gentle-pi)". Discovery in https://pi.dev/packages happens by
 name and description, so this line carries the honesty obligation.
-- `peerDependencies` declares `gentle-pi` with a minimum version next to the host `*` entry, so
-an incompatible install fails loudly instead of silently doing nothing.
+- `peerDependencies` declares `gentle-pi` with a minimum version next to the host `*` entry. That is a
+  declaration, **not** an enforcement: pi suppresses automatic peer installation, so an incompatible
+  host does not fail here. The loud failure has to be a load-time check in the entry — one log line and
+  a clean return when the gentle-pi channels are absent — and that check is part of T2's acceptance. If a
+  runtime import of `gentle-pi` ever lands, it becomes a bundled dependency, not a peer.
 - README opens with "requires gentle-shell / gentle-pi >= 5.1.0; in plain pi this package does
 nothing" and a non-affiliation notice for both Stably (Orca) and Gentle Programming.
 - If the upstream maintainer objects to the embedded package name, rename early: before the
@@ -159,7 +162,7 @@ file stays the execution ledger (specs, tasks, log).
 - [x] T1 — Bootstrap the repository: package skeleton, `pi` manifest, `peerDependencies`, README
       with non-affiliation notice, LICENSE, CI running `tsc --noEmit` on Windows and Linux.
 - [ ] T2 — Identity-preserving `setProgramStatus` wrapper (S5), with unit tests proving `app` is
-      never mutated and `clear` passes through untouched.
+      never mutated and `clear` passes through untouched. T2 also carries the load-time compatibility check S4b now requires.
 - [ ] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
       payload shapes.
 - [ ] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
