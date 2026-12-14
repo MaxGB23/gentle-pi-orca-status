@@ -286,3 +286,10 @@ survival was the finding: in production the publisher *is* the seam, so `decide`
 inside the revert, and a job starting at that instant would have erased the fresh provenance and left the
 row at `working` forever. A re-entrant-publisher test now kills that mutation. The bus/presence wiring
 and the S8 fail-open rails stay in T5, where the window/exception behaviour belongs.
+
+**L18 (delivery shape, 2026-12-14):** third slice recorded. **slice 3** = `a12430d..d46ab62` — the busy
+rollup (`src/rollup.ts`), the settle/revert rule (`src/rule.ts`) and their 27 tests. It is one review
+unit on purpose: the rule is the only consumer of the rollup, and reading either alone would hide the
+contract between them. T5 will extend this slice rather than start a fourth: the wiring and the S8 rails
+are what make the rule reachable, and reviewing a rule that nothing calls would be reviewing a library.
+Delivery stays two chained PRs as planned, with slice 3 joining slice 2.
