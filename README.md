@@ -28,8 +28,12 @@ Not published to npm. Two routes, both loading `src/index.ts` straight from the 
 
 Then restart the session (or `/reload`) so `session_start` runs. The extension installs its wrapper from
 a `ui.setWidget` factory, because `session_start` hands no terminal and no other lifecycle event does.
-Load order against gentle-pi's own identity wrapper does not matter: that wrapper forces `app` and this
-one copies `state`/`message` from the host status, so either nesting keeps the identity intact.
+
+For the identity fields the nesting order does not matter: gentle-pi's own identity wrapper forces `app`
+and this one copies `state`/`message` from the host status, so either nesting keeps the identity intact.
+Load order does matter in one observed case: after a `/reload`, gentle-pi's identity extension can replay
+a cached corrected status, and the row that survives depends on which wrapper sits outside. That case is
+recorded in the ledger (`odd/tasks/pi-orca-status.md`) and is **not mitigated in code**.
 
 The step-by-step real-pane procedure is in [docs/install-local.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/install-local.md).
 
