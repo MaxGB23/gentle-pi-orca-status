@@ -15,8 +15,8 @@ host last offered, never one it invented. Nothing here needs a fifth state.
 
 | Source | Signal | Transport | Covers | If missing |
 |---|---|---|---|---|
-| `herdr:busy` | `{ active: true, label }` \| `{ active: false }` | `pi.events` | Background subagents | Fall back to `<agentHome>/gentle-agents/tasks/*.json` |
-| `gentle-ai:jobs-sidebar` | `{ sessionId, snapshot: { jobs: [...] } }` | `pi.events` | Background commands and CI waits | Replay via `gentle-pi:herdr-desktop:jobs` / `tasks-request` |
+| `herdr:busy` | `{ active: true, label }` \| `{ active: false }` | `pi.events` | Background subagents | The presence header's `running`, consulted only while no channel has spoken |
+| `gentle-ai:jobs-sidebar` | `{ sessionId, snapshot: { jobs: [...] } }` | `pi.events` | Background commands and CI waits | The presence header's `running`, same rule |
 | `presence/*.header.json` | `counts { running, queued, waiting, finished }` | Files under the agent home | Queues of other panels | Optional; skip on error |
 
 Jobs are the fragile one: gentle-shell keeps them in memory only, so the event channel is the only
@@ -74,8 +74,9 @@ forwarded.
 - [ ] In a child process (`GENTLE_PI_AGENTS_CHILD=1`) the extension does nothing: the child has no
       terminal and no row.
 - [ ] Repeating the same corrected state is idempotent and costs nothing.
-- [ ] `done` and `error` are the only host states the extension may replace; `idle` and `clear`
-      pass through untouched.
+- [ ] `done` and `idle` are the only host states the extension may replace; `error`, `blocked` and
+      `clear` pass through untouched. (Guard 2 of the revert rule holds by construction: an `error` is
+      never stored as the replaced state, so there is nothing to revert.)
 - [ ] A correction published before the terminal answers the probe is dropped, not queued: the
       emission gate lives in pi-tui (`terminal.js:97,212-214`). At session start the first settle can
       therefore be lost, and the next one must still be correct.

@@ -111,3 +111,17 @@ test("detaching removes every subscription and is safe to call twice", () => {
   assert.deepEqual(h.rollup(), EMPTY_ROLLUP, "a detached subscription must be inert");
   assert.doesNotThrow(() => h.detach());
 });
+
+test("a throwing unsubscribe is swallowed at shutdown", () => {
+  // S8: detaching happens on the way out; a broken unsubscriber must not turn a
+  // clean shutdown into an exception (J2 finding: this guard had no assertion).
+  const bus = makeBus();
+  bus.on = (channel, handler) => {
+    bus.handlers.set(channel, [handler]);
+    return () => {
+      throw new Error("unsubscribe exploded");
+    };
+  };
+  const detach = subscribeBusySources({ events: bus, rollup: () => EMPTY_ROLLUP, apply: () => {} });
+  assert.doesNotThrow(() => detach());
+});

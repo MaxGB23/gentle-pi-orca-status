@@ -100,7 +100,8 @@ npm run harness        # or: node tools/session-harness.mjs
 ```
 
 Not part of `npm test`: it creates a real `AgentSession` over `SettingsManager.inMemory()` and
-`SessionManager.inMemory()`, needs no credentials and writes nothing to disk, but it does depend on pi
+`SessionManager.inMemory()`, needs no credentials and touches no state outside its own scratch tree
+(created under the OS temp directory and removed on the way out), but it does depend on pi
 internals. It replaces only the UI — a fake `uiContext.setWidget` runs the factory against a fake
 terminal — and leaves pi's real loader, real `session_start` binding and real `EventBus` in place.
 

@@ -1,7 +1,7 @@
-// T3 / S6: the busy rollup. Three sources, four counters, defensive parsing.
+// T3 / S6: the busy rollup, after the J2 correction round.
 // Each case pins one clause: what a payload may set, what a malformed payload
-// must be unable to change, and which source owns which counter. No status is
-// decided here; T4 reads these counts.
+// must be unable to change, and — the clause both judges landed on — that the
+// presence file is a *fallback*, ignored the moment a channel speaks.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -9,6 +9,7 @@ import {
   applyHerdrBusy,
   applyJobsSnapshot,
   applyPresenceCounts,
+  countsOf,
   describeRollup,
   hasPendingWork,
 } from "../src/rollup.ts";
@@ -39,7 +40,7 @@ const jobsAllFinished = {
 const presence = { counts: { running: 2, queued: 1, waiting: 3, finished: 4 } };
 
 test("an empty rollup claims no work and names nothing", () => {
-  assert.deepEqual(EMPTY_ROLLUP.counts, { subagents: 0, jobs: 0, queued: 0, waiting: 0 });
+  assert.deepEqual(countsOf(EMPTY_ROLLUP), { subagents: 0, jobs: 0, queued: 0, waiting: 0 });
   assert.equal(hasPendingWork(EMPTY_ROLLUP), false);
   assert.equal(describeRollup(EMPTY_ROLLUP), "");
 });
@@ -97,17 +98,33 @@ test("an empty jobs array is authoritative, a malformed snapshot is not", () => 
   }
 });
 
-test("source 3 fills queued and waiting and supplies jobs only as a fallback", () => {
-  const fallback = applyPresenceCounts(EMPTY_ROLLUP, presence);
-  assert.equal(fallback.counts.jobs, 2, "no event source has spoken yet, so the file supplies jobs");
-  assert.equal(fallback.counts.queued, 1);
-  assert.equal(fallback.counts.waiting, 3);
-  // Once the registry itself has spoken, the file may not disagree about jobs.
-  const seen = applyJobsSnapshot(EMPTY_ROLLUP, jobsAllFinished);
-  const after = applyPresenceCounts(seen, presence);
-  assert.equal(after.counts.jobs, 0, "the authoritative registry wins over the file fallback");
-  assert.equal(after.counts.queued, 1, "queued and waiting have no event source; the file still supplies them");
-  assert.equal(after.counts.waiting, 3);
+test("source 3 is a fallback: it speaks only while no channel has", () => {
+  const state = applyPresenceCounts(EMPTY_ROLLUP, presence);
+  assert.deepEqual(state.counts, EMPTY_ROLLUP.counts, "the fallback never edits the event counts");
+  assert.deepEqual(countsOf(state), { subagents: 0, jobs: 2, queued: 1, waiting: 3 });
+  assert.equal(hasPendingWork(state), true);
+});
+
+test("once a channel speaks, the fallback is ignored entirely", () => {
+  // The CRITICAL both judges found: a presence count read at session start used
+  // to stay in the rollup forever, so a transient `queued: 1` pinned the row at
+  // `working` and made the S7b revert unreachable. It must not merely lose to a
+  // fresher channel: it must stop being consulted at all.
+  const withFallback = applyPresenceCounts(EMPTY_ROLLUP, presence);
+  const afterJobs = applyJobsSnapshot(withFallback, jobsAllFinished);
+  assert.deepEqual(countsOf(afterJobs), { subagents: 0, jobs: 0, queued: 0, waiting: 0 });
+  assert.equal(hasPendingWork(afterJobs), false, "a drained session with a stale file must read as drained");
+
+  const afterHerdr = applyHerdrBusy(withFallback, herdrOff);
+  assert.equal(hasPendingWork(afterHerdr), false, "the fallback's queued/waiting must not outlive a live channel");
+});
+
+test("the fallback still answers when no channel ever speaks", () => {
+  // The documented limitation (S7b scope): file-only homes have no revert event.
+  // What they must not have is a silent zero.
+  const state = applyPresenceCounts(EMPTY_ROLLUP, presence);
+  assert.equal(describeRollup(state), "2 jobs, 1 queued, 3 waiting");
+  assert.equal(applyPresenceCounts(state, null).fallback?.queued, 1, "a malformed header leaves the last fallback");
 });
 
 test("a malformed source 3 payload changes nothing", () => {
@@ -126,21 +143,24 @@ test("a malformed source 3 payload changes nothing", () => {
   for (const payload of malformed) {
     const after = applyPresenceCounts(base, payload);
     const label = JSON.stringify(payload);
-    assert.equal(after.counts.jobs, 2, `payload ${label} must not change jobs`);
-    assert.equal(after.counts.queued, 1, `payload ${label} must not change queued`);
-    assert.equal(after.counts.waiting, 3, `payload ${label} must not change waiting`);
+    assert.deepEqual(countsOf(after), countsOf(base), `payload ${label} must not change the fallback`);
   }
 });
 
-test("the sources add up in one message", () => {
+test("the event sources add up in one message", () => {
   const state = applyPresenceCounts(applyJobsSnapshot(applyHerdrBusy(EMPTY_ROLLUP, herdr2), jobsOneRunning), presence);
-  assert.equal(describeRollup(state), "2 subagents, 1 job, 1 queued, 3 waiting");
+  assert.equal(describeRollup(state), "2 subagents, 1 job", "with channels live, the file contributes nothing");
   assert.equal(hasPendingWork(state), true);
 });
 
 test("every counter alone is enough to be pending", () => {
   for (const key of ["subagents", "jobs", "queued", "waiting"]) {
-    const state = { counts: { subagents: 0, jobs: 0, queued: 0, waiting: 0, [key]: 1 } , jobsSeen: false };
+    const state = {
+      counts: { subagents: 0, jobs: 0, queued: 0, waiting: 0, [key]: 1 },
+      herdrSeen: false,
+      jobsSeen: false,
+      fallback: undefined,
+    };
     assert.equal(hasPendingWork(state), true, `${key} alone must count as pending work`);
   }
 });

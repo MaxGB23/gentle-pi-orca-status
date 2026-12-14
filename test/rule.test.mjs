@@ -170,10 +170,13 @@ test("the revert survives a publisher that re-enters decide, as the real seam do
   assert.equal(published[1].state, "done");
 });
 
-test("the revert republishes the terminal state that was replaced, not the latest host state", () => {
+test("reset forgets the correction, so a new session never reverts a dead one", () => {
+  // J2, both judges: the provenance memory used to survive session boundaries, so
+  // a later session could publish the previous one's terminal state unprompted.
   const { rule, published, setRollup } = harness();
   rule.decide(hostStatus("done"));
+  rule.reset();
   setRollup(EMPTY_ROLLUP);
   rule.reconcile();
-  assert.equal(published[0].state, "done", "the replaced state, even after other activity");
+  assert.equal(published.length, 0, "provenance must not cross a session boundary");
 });

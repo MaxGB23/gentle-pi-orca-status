@@ -27,6 +27,12 @@ export interface BusyRule {
 	decide(status: ProgramStatus): ProgramStatus | undefined;
 	/** Run after any rollup change; reverts the correction when work has drained (S7b). */
 	reconcile(): void;
+	/**
+	 * Forget the provenance memory. Called at every session boundary: a correction
+	 * left outstanding when a session ends must never be "reverted" into the next
+	 * one, which never published the status it would be replacing (J2, both judges).
+	 */
+	reset(): void;
 }
 
 /**
@@ -60,6 +66,10 @@ export function createBusyRule(options: BusyRuleOptions): BusyRule {
 			}
 			replaced = { ...status };
 			return { ...status, state: "working", message: describeRollup(rollup) };
+		},
+
+		reset(): void {
+			replaced = undefined;
 		},
 
 		reconcile(): void {

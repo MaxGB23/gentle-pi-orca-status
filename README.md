@@ -7,8 +7,9 @@ counts.
 
 It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
 
-**Status: planning.** No repository yet, nothing published. The execution ledger is
-`odd/tasks/pi-orca-status.md`; the reference docs are listed below.
+**Status: implemented, not yet published.** The code lives in `src/` with its 81 tests and a
+real-session harness (`npm run harness`); T7 (publish) and T8 (the upstream issue) remain. The
+execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
 ## Quick path (planned)
 
@@ -34,9 +35,12 @@ It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is invo
 - **gentle-shell / gentle-pi >= 5.1.0.** The job registry and the busy channels only exist there. The
   build verified on 2026-12-07 is `5.1.0-main.a71b949fc184`, a locally packed main tarball, so the
   `5.1.0` floor is asserted by the documents and not yet by a released artifact. The manifest declares
-  that floor but cannot enforce it: pi does not install peers automatically. The extension is **designed**
-  to check at load and, when the channels it needs are missing, log one line and return without touching
-  the status; that check lands with T2, and until then this package registers nothing.
+  that floor but cannot enforce it: pi does not install peers automatically. The extension checks at
+  load and, when `PI_PROGRAM_STATUS_APP` is not `gentle-shell`, logs one line and returns without
+  touching the status (`src/index.ts`, pinned by `test/extension.test.mjs` case h). That check reads
+  the environment; it cannot probe the channels themselves, so a gentle-shell host with a pre-5.1.0
+  gentle-pi loads as a silent no-op rather than a loud one. That gap is recorded in the ledger rather
+  than papered over.
 - **Orca 1.4.x** parsing OSC 7501. Verified against 1.4.292 on Windows; the original investigation read
   1.4.274, whose sources are no longer present on this machine.
 - In **plain pi** this package is a deliberate no-op: `pi` core has no job subsystem, so there is

@@ -208,11 +208,11 @@ async function main() {
 	line();
 	console.log(
 		failures.length === 0
-			? "RESULT: PASS (5/5) on both routes"
+			? "RESULT: PASS (6/6) on both routes"
 			: `RESULT: FAIL (${failures.length} failing) — see the FAIL lines above`,
 	);
 	if (failures.length > 0) {
-		console.log("  NOTE: assertions 1-5 in phase 2 are the wiring proof; S1 gates the shipped entry point,");
+		console.log("  NOTE: assertions 1-6 in phase 2 are the wiring proof; S1 gates the shipped entry point,");
 		console.log("  which is the route `pi -e ./src/index.ts` and `pi.extensions` take.");
 		for (const f of failures) console.log(`  - ${f}`);
 	}
@@ -335,7 +335,7 @@ async function phaseWiring() {
 	// ---- [2] nothing pending: pass-through ----
 	const idle = publish(HOST_DONE);
 	if (idle.length === 1 && same(idle[0], HOST_DONE)) {
-		pass("2", `idle publish arrives unchanged: ${show(idle[0])}`);
+		pass("2", `terminal publish arrives unchanged: ${show(idle[0])}`);
 	} else {
 		fail("2", "idle publish was changed", `expected ${show(HOST_DONE)}, got ${show(idle)}`);
 	}
@@ -364,6 +364,10 @@ async function phaseWiring() {
 	} catch (error) {
 		revertError = error;
 	}
+	// The revert is debounced by one macrotask (J2): gentle-pi relabels with a
+	// false/true pair in one synchronous step, so the rule waits a tick before it
+	// believes a drain. Let that tick pass.
+	await new Promise((resolve) => setTimeout(resolve, 20));
 	// The revert is published by the rule itself, so it must already be recorded.
 	if (revertError) {
 		fail("4", "the real bus threw while draining", String(revertError));
@@ -398,6 +402,24 @@ async function phaseWiring() {
 		);
 	} else {
 		fail("5", "state changed after a malformed payload", `got ${show(stillIdle)}`);
+	}
+
+	// ---- [6] a relabel must not turn the row terminal ----
+	// gentle-pi emits {active:false} then {active:true,label} in one synchronous step
+	// whenever the count changes. Reverting on the first half would publish `done`
+	// into a pane that still has subagents running — the defect this package exists
+	// to fix, and the one the first harness missed because it only drained once.
+	bus.emit("herdr:busy", { active: true, label: "2 subagents running" });
+	const relabelBaseline = publish(HOST_DONE);
+	const beforeRelabel = calls.length;
+	bus.emit("herdr:busy", { active: false });
+	bus.emit("herdr:busy", { active: true, label: "3 subagents running" });
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	const afterRelabel = calls.slice(beforeRelabel);
+	if (relabelBaseline.length === 1 && relabelBaseline[0].state === "working" && afterRelabel.length === 0) {
+		pass("6", `a relabel published nothing; the row stays non-terminal: ${show(calls.at(-1))}`);
+	} else {
+		fail("6", "a relabel changed the row", `during the relabel: ${show(afterRelabel)}; last ${show(calls.at(-1))}`);
 	}
 
 	await dispose(created.session);

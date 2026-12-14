@@ -3,8 +3,8 @@ import type { ProgramStatus } from "@earendil-works/pi-tui";
 import { homedir } from "node:os";
 import { installSeam } from "./seam.ts";
 import { createBusyRule } from "./rule.ts";
-import { EMPTY_ROLLUP, applyPresenceCounts, type RollupState } from "./rollup.ts";
-import { presenceDirs, readPresenceCounts, type PresenceCounts } from "./presence.ts";
+import { EMPTY_ROLLUP, applyPresenceCounts, type PresenceCounts, type RollupState } from "./rollup.ts";
+import { presenceDirs, readPresenceCounts } from "./presence.ts";
 import { subscribeBusySources } from "./wiring.ts";
 
 /** Namespaced widget key; must not collide with `gentle-shell:program-identity`. */
@@ -12,6 +12,18 @@ const WIDGET_KEY = "gentle-pi-orca-status:seam";
 
 /** The only host whose in-process job and busy channels this package reads. */
 const REQUIRED_APP = "gentle-shell";
+
+/**
+ * How long the revert waits before it believes the rollup is empty.
+ *
+ * gentle-pi relabels with a `{active:false}` immediately followed by
+ * `{active:true,label}` in one synchronous step (`extensions/gentle-agents.ts:2541-2542`).
+ * Reverting on the first of that pair publishes `done` into a pane that still has
+ * subagents running — the exact defect this package exists to fix (J2, CRITICAL).
+ * One macrotask coalesces the pair, and is `unref()`ed so it never holds the
+ * process open (S8).
+ */
+const REVERT_DEBOUNCE_MS = 0;
 
 /** Options for {@link createOrcaStatusExtension}. Every one has a production default. */
 export interface OrcaStatusExtensionOptions {
@@ -31,7 +43,7 @@ export interface OrcaStatusExtensionOptions {
  * the only place a live `terminal` is reachable. The rule (T4) decides, and its
  * publisher is that same wrapped method, so a revert travels the identity guard
  * too. The sources (T5) feed the rule: two bus channels, and the presence file
- * as a fallback for the counts no channel carries.
+ * as a fallback that is ignored the moment a channel speaks.
  */
 export function createOrcaStatusExtension(
 	options: OrcaStatusExtensionOptions = {},
@@ -64,6 +76,7 @@ export function createOrcaStatusExtension(
 		let publisher: ((status: ProgramStatus) => void) | undefined;
 		let detach: (() => void) | undefined;
 		let disposeSeam: (() => void) | undefined;
+		let revertTimer: ReturnType<typeof setTimeout> | undefined;
 
 		const rule = createBusyRule({
 			rollup: () => rollup,
@@ -80,51 +93,92 @@ export function createOrcaStatusExtension(
 			}
 		};
 
-		pi.on("session_start", (_event, ctx) => {
+		/** Drop everything a session owned. Safe to call at any point, including twice. */
+		const resetSession = (): void => {
+			if (revertTimer !== undefined) {
+				clearTimeout(revertTimer);
+				revertTimer = undefined;
+			}
 			detach?.();
 			detach = undefined;
 			disposeSeam?.();
 			disposeSeam = undefined;
 			publisher = undefined;
 			rollup = EMPTY_ROLLUP;
+			// Provenance dies with the session: the next one never published the
+			// status a revert would be replacing (J2, both judges).
+			rule.reset();
+		};
 
-			detach = subscribeBusySources({
-				events: pi.events,
-				rollup: () => rollup,
-				apply: (next) => {
-					rollup = next;
+		/**
+		 * Coalesce rollup changes into one reconcile on the next macrotask. Two
+		 * events in the same synchronous step — gentle-pi's relabel — must not be
+		 * read as "work drained".
+		 */
+		const scheduleReconcile = (): void => {
+			if (revertTimer !== undefined) return;
+			revertTimer = setTimeout(() => {
+				revertTimer = undefined;
+				try {
 					rule.reconcile();
-				},
-			});
+				} catch {
+					// S8: never throw from a timer
+				}
+			}, REVERT_DEBOUNCE_MS);
+			revertTimer.unref?.();
+		};
 
-			// The fallback speaks only for the counters no channel carries (queued,
-			// waiting) and for `jobs` until a snapshot arrives; `applyPresenceCounts`
-			// enforces both. Nothing has been corrected yet, so the reconcile here is
-			// a no-op by guard 4.
-			const counts = readPresence();
-			if (counts) {
-				rollup = applyPresenceCounts(rollup, { counts });
-				rule.reconcile();
+		pi.on("session_start", (_event, ctx) => {
+			// S8: a lifecycle handler must never throw into the host. Everything this
+			// handler touches is somebody else's object.
+			try {
+				resetSession();
+
+				// `pi.events` is not guaranteed; a host without it still gets the seam,
+				// it simply never learns about background work.
+				if (pi.events && typeof pi.events.on === "function") {
+					detach = subscribeBusySources({
+						events: pi.events,
+						rollup: () => rollup,
+						apply: (next) => {
+							rollup = next;
+							scheduleReconcile();
+						},
+					});
+				}
+
+				// The fallback only matters until a channel speaks; `countsOf` enforces
+				// that, so a stale file can never outvote a live channel.
+				let counts: PresenceCounts | undefined;
+				try {
+					counts = readPresence();
+				} catch {
+					counts = undefined;
+				}
+				if (counts) rollup = applyPresenceCounts(rollup, { counts });
+
+				// `terminal` is reachable only from a widget factory, never from here.
+				if (ctx.mode !== "tui" || !ctx.hasUI) return;
+				ctx.ui.setWidget(WIDGET_KEY, (tui) => {
+					const cleanup = installSeam(tui.terminal, decide);
+					publisher = (status) => tui.terminal.setProgramStatus(status);
+					disposeSeam = cleanup;
+					return { render: () => [], invalidate() {}, dispose: cleanup };
+				});
+			} catch {
+				// A partial session is worse than none: leave nothing subscribed.
+				resetSession();
 			}
-
-			// `terminal` is reachable only from a widget factory, never from here.
-			if (ctx.mode !== "tui" || !ctx.hasUI) return;
-			ctx.ui.setWidget(WIDGET_KEY, (tui) => {
-				const cleanup = installSeam(tui.terminal, decide);
-				publisher = (status) => tui.terminal.setProgramStatus(status);
-				disposeSeam = cleanup;
-				return { render: () => [], invalidate() {}, dispose: cleanup };
-			});
 		});
 
 		pi.on("session_shutdown", (_event, ctx) => {
-			detach?.();
-			detach = undefined;
-			publisher = undefined;
-			const cleanup = disposeSeam;
-			disposeSeam = undefined;
-			cleanup?.();
-			if (cleanup && ctx.mode === "tui" && ctx.hasUI) ctx.ui.setWidget(WIDGET_KEY, undefined);
+			const hadSeam = disposeSeam !== undefined;
+			resetSession();
+			try {
+				if (hadSeam && ctx.mode === "tui" && ctx.hasUI) ctx.ui.setWidget(WIDGET_KEY, undefined);
+			} catch {
+				// S8: clearing a widget is best-effort
+			}
 		});
 	};
 }

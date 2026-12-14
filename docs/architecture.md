@@ -78,6 +78,6 @@ design is a wrapper and not a subscriber.
 |---|---|---|
 | Orchestrator delegates two subagents and ends the turn | `herdr:busy` | `working` + "2 subagents" |
 | Long build or test suite started with a background job | `gentle-ai:jobs-sidebar` | `working` + "1 job" |
-| CI watched with a wait command | jobs (`kind: command`) | `working` + job label |
+| CI watched with a wait command | jobs (`kind: command`) | `working` + "1 job" |
 | Session blocked on a permission dialog | host `blocked` | unchanged |
 | Nothing pending | — | `done` |
