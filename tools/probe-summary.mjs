@@ -66,8 +66,8 @@ if (clears.length === 0) {
 	);
 } else {
 	const lastClear = clears[clears.length - 1];
-	const before = clears[lastClear.index - 1];
-	const gap = before ? ((lastClear.event.at - before.event.at) / 1000).toFixed(1) : "?";
+	const before = events[lastClear.index - 1];
+	const gap = before ? ((lastClear.event.at - before.at) / 1000).toFixed(1) : "?";
 	process.stdout.write(
 		`\nthe last \`clear\` is line ${lastClear.index}, ${gap}s after line ${lastClear.index - 1} ` +
 			`(${before ? JSON.stringify(before.status.state) : "nothing"}).\n` +
