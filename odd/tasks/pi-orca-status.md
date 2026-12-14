@@ -163,7 +163,7 @@ file stays the execution ledger (specs, tasks, log).
       with non-affiliation notice, LICENSE, CI running `tsc --noEmit` on Windows and Linux.
 - [x] T2 — Identity-preserving `setProgramStatus` wrapper (S5), with unit tests proving `app` is
       never mutated and `clear` passes through untouched. T2 also carries the load-time compatibility check S4b now requires.
-- [ ] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
+- [x] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
       payload shapes.
 - [ ] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
 - [ ] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
@@ -256,3 +256,18 @@ gentle-pi 5.3.0, the T1 skeleton with its manifest suite and CI, and the Q14 rec
 `e5e88f3..a12430d` — the identity-preserving seam, the load-time check and their 22 tests. Delivery
 shape when publishing: two chained pull requests in that order. Slice 2 cannot land alone: its tests
 load the suite scripts and the `allowImportingTsExtensions` option that slice 1 introduces.
+
+**L16 (implementation, 2026-12-14):** T3 delivered. The evidence changed the design before any line
+was written: `herdr:busy` is edge-triggered and `herdrBusyLabel` puts the count inside the label
+(`lib/herdr-busy.ts`), so there is no delta to accumulate — the reducer parses the number, and a
+duplicated or missed event cannot desynchronise a counter. `active: true` with an unreadable label
+counts as one subagent. The job snapshot counts entries without a `status` key; an empty list is
+authoritative and clears the count, while a snapshot this parser cannot read leaves the last known
+truth in place, because inventing zero from garbage would turn a busy pane idle while work runs.
+The presence file always supplies `queued` and `waiting` (no event channel carries them) and supplies
+`jobs` only until a snapshot has been seen; its three numbers must all parse, since a partial header
+would mix a fresh count with a stale one. `herdrSeen` was designed, found to have no reader, and
+removed rather than kept as a dead flag. 12 tests; eleven mutations run by the parent are all fatal.
+One of them — loose count validation — survived the first pass and exposed a test of mine that packed
+three defects into one payload, so only the first was ever exercised. Split into one defect per
+payload, it now fails as it should.
