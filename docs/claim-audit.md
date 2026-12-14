@@ -66,8 +66,8 @@ below cannot be settled by reading the file the document cites.
 | `agent_settled` is the settle point | `CONFIRMED` | `dist/modes/interactive/program-status-reporter.js:67-69,76`; quoted verbatim in pi's own `docs/extensions.md:665` |
 | `Terminal.setProgramStatus` is the seam, and it is typed | `CONFIRMED` | `pi-tui/dist/terminal.d.ts:52`; single implementation at `terminal.js:484-487`; a second caller exists at `cli/startup-ui.js:95` (startup `blocked`) |
 | The emission gate is a probe reply, or `PI_PROGRAM_STATUS=1` | `CONFIRMED` | `pi-tui/dist/terminal.js:97-98,212-214`; `docs/environment-variables.md:95` |
-| An extension "installs its wrapper on `session_start`" | `REFUTED` | `ExtensionUIContext` (`dist/core/extensions/types.d.ts:88-240`) exposes no `terminal` and no `setProgramStatus`, and `session_start` hands over no TUI object. The only reach is `tui.terminal` (`pi-tui/dist/tui.d.ts:244`) obtained inside a `setWidget`/`setHeader`/`custom` factory |
-| Per-child records, `progress` 0-100, `title`/`msg` are available in the protocol | `REFUTED` for pi | `ProgramStatus = {state, app?, kind?, message?}` (`program-status.d.ts:7-18`); `program-status.js:3` says "Only the root record is supported". No `id`, no `progress`, no `title` |
+| An extension "installs its wrapper on `session_start`" | `REFUTED` | `ExtensionUIContext` (`dist/core/extensions/types.d.ts:89-222`) exposes no `terminal` and no `setProgramStatus`, and `session_start` hands over no TUI object. The only reach is `tui.terminal` (`pi-tui/dist/tui.d.ts:244`), obtained inside one of the five factories that hand a `TUI` over: `setWidget`, `setFooter`, `setHeader`, `custom`, `setEditorComponent` |
+| Per-child records, `progress` 0-100, `title`/`msg` are available in the protocol | `REFUTED` for pi | `ProgramStatus = {state, app?, kind?, message?}` (`program-status.d.ts:7-16`); `program-status.js:3` says "Only the root record is supported". No `id`, no `progress`, no `title` |
 | pi core has no job subsystem | `CONFIRMED` | Zero matches for `JobKind\|JobRecord\|JobStatus\|backgroundJobs` across `dist/**/*.d.ts` |
 | `pi install npm:…` / `git:github.com/…` | `CONFIRMED` | `dist/package-manager-cli.js:292-294`; `docs/packages.md:12-13` |
 | `"pi": {"extensions": […]}` manifest, `pi-package` keyword, `peerDependencies: "*"` | `CONFIRMED` | `docs/packages.md:65-68,78,112` |
@@ -86,7 +86,7 @@ Citation accuracy is reported here because every row is version-mismatched again
 | Job logs are temp files deleted at `session_shutdown` | `UNVERIFIABLE(stale)`, citations exact | `gentle-agents.ts:1313,3716-3749`; root is `os.tmpdir()`, so the literal `%TMP%` is environment-dependent |
 | Live job feed is the channel `gentle-ai:jobs-sidebar` | `UNVERIFIABLE(stale)`, citation exact | `lib/jobs-sidebar-state.ts:4` |
 | Running jobs can be re-requested | `REFUTED` (wrong line) | `tasks-request` is `lib/herdr-desktop-events.ts:6`; `:8` is `jobs` |
-| `herdr:busy` is computed from the subagent task store only, emitted at `gentle-agents.ts:2502` | `PARTIAL` | Range `herdr-busy.ts:29-45` is exact. `:2502` computes; emission happens at `:2498`, `:2504`, `:2506`, `:2507` and `:3712`, all through `HERDR_BUSY_CHANNEL` (`lib/herdr-busy.ts:10`). The "covers subagents only" half holds for this channel |
+| `herdr:busy` is computed from the subagent task store only, emitted at `gentle-agents.ts:2537` | `PARTIAL` | Range `herdr-busy.ts:29-45` is exact. `:2502` computes; emission happens at `:2533`, `:2539`, `:2541`, `:2542` and `:3784`, all through `HERDR_BUSY_CHANNEL` (`lib/herdr-busy.ts:10`). The "covers subagents only" half holds for this channel |
 | Jobs are invisible to herdr | `REFUTED` | They reach `gentle-pi:herdr-desktop:jobs` (`gentle-agents.ts:1328`, `herdr-desktop-status.ts:155`). The defect is channel-specific |
 | `herdr:busy` payload is `{active:true,label}` \| `{active:false}` | `UNVERIFIABLE(stale)`, verbatim | `lib/herdr-busy.ts:13` |
 | Subagent tasks persist at `gentle-agents\tasks\<id>.json` with `task.status` | `UNVERIFIABLE(stale)`, and the root is different | `gentle-agents.ts:1193,1206` exact; the directory is `<agentHome>/gentle-agents/tasks` (`lib/agents-history.ts:18-19`) |
@@ -95,7 +95,7 @@ Citation accuracy is reported here because every row is version-mismatched again
 | gentle-pi wraps `setProgramStatus`, stamps `app` only, never the state; guard at `:41` | `UNVERIFIABLE(stale)`, exact | `extensions/gentle-program-identity.ts:8,15,17,41`. When `state` is `clear` the wrapper stamps **no** app |
 | gentle-shell declares `PI_PROGRAM_STATUS_APP: "gentle-shell"` | `UNVERIFIABLE(stale)`, verbatim | `lib/gentle-shell-launcher.ts:1249`; confirmed in the live environment |
 | gentle-shell is herdr-first and consumes `herdr:busy` through a bridge | `PARTIAL` → reporting half only | `extensions/gentle-herdr-agent.ts:12-14,23-25,91,99-100` reports `working\|blocked\|idle` over `HERDR_SOCKET_PATH`. There is **no consumer** of `herdr:busy` in the installed tree, and gentle-shell suppresses Herdr's managed bridge (`bin/gentle-shell.mjs:555-619`) instead of consuming it |
-| Job snapshot shape `{id,label,kind,startedAt,status,endedAt?,exitCode?}` on every change | `PARTIAL` | `gentle-agents.ts:1988-1993`. Emit-on-change holds, but **running** entries carry `{id,label,explicitLabel,kind,startedAt}` only: no `status`, no `endedAt`, no `exitCode` until they finish |
+| Job snapshot shape `{id,label,kind,startedAt,status,endedAt?,exitCode?}` on every change | `PARTIAL` | `gentle-agents.ts:2014-2017`. Emit-on-change holds, but **running** entries carry `{id,label,explicitLabel,kind,startedAt}` only: no `status`, no `endedAt`, no `exitCode` until they finish |
 | Jobs die at session end | `UNVERIFIABLE(stale)`, corroborated by absence | `gentle-agents.ts:3714-3716` (`monitors.cancelAll`, `jobs.stopAll`); no persistence path anywhere in `lib/` or `extensions/` |
 | A pi extension suffices; no gentle-pi patch is needed | `PARTIAL` | Feasible at the seam, but the documents never state the two conditions that make it work: the wrapper must be installed **after** gentle-pi's extension (last installer is outermost), and it must apply gentle-pi's own gating (`ctx.mode === "tui" && ctx.hasUI && PI_PROGRAM_STATUS_APP === "gentle-shell"`) or it will not see the calls at all |
 
@@ -117,7 +117,7 @@ Citation accuracy is reported here because every row is version-mismatched again
    extension runner, then emits to the public bus, where the status reporter listens. Publishing a
    correction on `agent_settled` is therefore always overwritten by pi's own `done`. Only a wrapper
    installed at the seam wins. This answers open question Q1: it is deterministic ordering, not a race.
-2. **`agent_before_settle` exists** (`types.d.ts:825-827,1260`) as the actionable pre-settle hook,
+2. **`agent_before_settle` exists** (`types.d.ts:826-828,1261`) as the actionable pre-settle hook,
    distinct from the notification-only `agent_settled`. The plan names only the latter.
 3. **The reporter dedupes by payload**: `dist/modes/interactive/program-status-reporter.js:96-99` returns early when the new
    status stringifies identically to the last one, and its cache holds the *pre-wrapper* status.
@@ -161,3 +161,26 @@ Citation accuracy is reported here because every row is version-mismatched again
 - **Q7** Does the plan keep phase 2 at all, given Q3?
 - **Q8** The wrapper must load after gentle-pi's extensions and reproduce its gating. Is that ordering
   guaranteed by `pi install` alone, or does it need an explicit dependency?
+
+## Drift check, 2026-12-14
+
+The environment moved after this audit was written: pi **1.9.0** is installed now (the audit read 1.8.0)
+and gentle-pi is **5.3.0-main.9e4aed3e13bf** (the audit read 5.1.0-main.a71b949fc184); the npm registry
+publishes pi 1.10.0 and gentle-pi 5.3.0. All fourteen plan-critical claims were re-read against the new
+builds.
+
+- **Nothing the plan needs broke.** `Terminal.setProgramStatus` is still the single typed sink with two
+  source callers; pi still awaits extensions before the public bus emits; the reporter still dedupes
+  against a cache holding the pre-wrapper status; `ProgramStatus` still carries the root record only,
+  with no `id`, `progress` or `title`; `clear` is still written at stop and the stored status re-emitted
+  at start. pi 1.9.0 and 1.10.0 are byte-identical on every file this plan cites.
+- **What moved is lines, and they are updated above**: `agent_before_settle` 825-827→826-828 and its
+  `on` 1260→1261; `ExtensionUIContext` 88-240→89-222; `program-status.d.ts` 7-18→7-16; gentle-pi's jobs
+  snapshot 1988-1993→2014-2017 and the five `herdr:busy` emits 2498/2504/2506/2507/3712→
+  2533/2539/2541/2542/3784, with the compute site 2502→2537.
+- **One route is wider than recorded**: five `ui.*` factories hand over `tui` today, not three.
+- **gentle-pi's identity wrapper is byte-identical** across the two builds, and it replays pi's cached
+  `terminal.programStatus` into itself at install and restores it on dispose, guarded by
+  `terminal.setProgramStatus !== wrapped`. That is evidence for Q8: a later-installed outer wrapper is
+  not clobbered, so the ordering requirement can be met rather than assumed.
+- **Q3 stays blocked**: per-child records remain impossible from pi's emitter.
