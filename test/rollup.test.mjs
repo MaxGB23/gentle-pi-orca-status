@@ -153,3 +153,12 @@ test("reducers never mutate the state they are given", () => {
   applyHerdrBusy(base, herdrOff);
   assert.deepEqual(base, snapshot, "a reducer must return a new state, never edit the old one");
 });
+
+test("a payload that changes nothing returns the state it was given", () => {
+  // Callers detect a change by reference, so a duplicate event must not allocate
+  // a new state and wake a reconciler for nothing.
+  const once = applyHerdrBusy(EMPTY_ROLLUP, herdr2);
+  assert.equal(applyHerdrBusy(once, herdr2), once);
+  const jobs = applyJobsSnapshot(EMPTY_ROLLUP, jobsOneRunning);
+  assert.equal(applyJobsSnapshot(jobs, jobsOneRunning), jobs);
+});

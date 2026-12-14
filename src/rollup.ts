@@ -49,10 +49,19 @@ function asCount(value: unknown): number | undefined {
 }
 
 function withCounts(state: RollupState, next: Partial<BusyCounts>, jobsSeen = state.jobsSeen): RollupState {
-	return {
-		counts: { ...state.counts, ...next },
-		jobsSeen,
-	};
+	const counts = { ...state.counts, ...next };
+	// A payload that changes nothing returns the state it was given, so callers can
+	// test for a change by reference and a duplicate event never wakes a listener.
+	if (
+		jobsSeen === state.jobsSeen &&
+		counts.subagents === state.counts.subagents &&
+		counts.jobs === state.counts.jobs &&
+		counts.queued === state.counts.queued &&
+		counts.waiting === state.counts.waiting
+	) {
+		return state;
+	}
+	return { counts, jobsSeen };
 }
 
 /**
