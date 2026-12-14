@@ -419,7 +419,7 @@ Two corrections and one open observation from the same run:
   `blocked > working > idle`. No defect is evidenced; recorded as an unexplained observation rather than
   dismissed.
 
-**L24 (observation, 2026-12-15):** the owner saw the gentple-pi-orca-status row vanish after `done` instead
+**L24 (observation, 2026-12-15):** the owner saw the gentle-pi-orca-status row vanish after `done` instead
 of resting at "inactivo". Traced to the host, not to this package: `idle` is published by pi only on
 `reset()` (session switch) or an aborted settle, while a completed turn rests at `done`
 (`program-status-reporter.js:66-93`), and the row disappears when `Terminal.stop()` writes
