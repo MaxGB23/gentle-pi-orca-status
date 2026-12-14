@@ -28,7 +28,6 @@ flowchart LR
     E[gentle-pi-orca-status]
     B["herdr:busy"] --> E
     J["gentle-ai:jobs-sidebar"] --> E
-    F["presence/*.header.json"] --> E
     E -->|wrap, then correct| S["Terminal.setProgramStatus"]
   end
   S -->|OSC 7501| T[PTY] --> O[Orca] --> D[(row)]

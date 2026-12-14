@@ -448,3 +448,14 @@ directory name the owner saw. **No `clear` was forwarded at all**, so pi never s
 the G row was not withdrawn by pi. When the pane rests, Orca shows its own pi agent-hook row
 (π, "Inactivo") — the same one funky-forge shows — instead of the OSC 7501 facet. That is Orca's row
 priority, outside S1. The earlier L25 question is settled: no clear, no pi-side defect.
+
+**L27 (owner report, 2026-12-15): removal of the presence source.** After `/resume` into an earlier
+session, sending "hola" and "jaja" left the row at `Trabajando - 1 job` indefinitely. Cause: the presence
+header was read once at `session_start` and never expired; in a session where no channel ever speaks (a
+resumed one), that snapshot was the only source, `hasPendingWork` stayed true, and `S7b`'s revert could
+never fire. My J2 fix only covered the case where a channel speaks afterwards. The source is **removed**
+(`src/presence.ts`, `applyPresenceCounts`, the fallback field, the `readPresence` option and its eleven
+tests). S6 is amended: only the two bus channels feed the rollup. A fallback that cannot be cleared is
+worse than none — the spec's "file-only homes go stale" limitation turned out to be the common case.
+`test/extension.test.mjs` case (o) now pins that an eventless session receives the host's statuses
+untouched. 64 tests green.

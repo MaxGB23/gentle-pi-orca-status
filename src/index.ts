@@ -1,10 +1,8 @@
 import type { ExtensionAPI, ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import type { ProgramStatus } from "@earendil-works/pi-tui";
-import { homedir } from "node:os";
 import { installSeam } from "./seam.ts";
 import { createBusyRule } from "./rule.ts";
-import { EMPTY_ROLLUP, applyPresenceCounts, type PresenceCounts, type RollupState } from "./rollup.ts";
-import { presenceDirs, readPresenceCounts } from "./presence.ts";
+import { EMPTY_ROLLUP, type RollupState } from "./rollup.ts";
 import { subscribeBusySources } from "./wiring.ts";
 
 /** Namespaced widget key; must not collide with `gentle-shell:program-identity`. */
@@ -31,8 +29,6 @@ export interface OrcaStatusExtensionOptions {
 	env?: NodeJS.ProcessEnv;
 	/** Sink for the one diagnostic line this package may write. Defaults to stderr. */
 	log?: (line: string) => void;
-	/** Presence fallback reader. Defaults to the real gentle-agents presence directory. */
-	readPresence?: () => PresenceCounts | undefined;
 }
 
 /**
@@ -42,8 +38,8 @@ export interface OrcaStatusExtensionOptions {
  * the host publishes, and it is installed from a widget factory because that is
  * the only place a live `terminal` is reachable. The rule (T4) decides, and its
  * publisher is that same wrapped method, so a revert travels the identity guard
- * too. The sources (T5) feed the rule: two bus channels, and the presence file
- * as a fallback that is ignored the moment a channel speaks.
+ * too. The sources (T5) feed the rule from the two bus channels; the presence
+ * file was removed after a real pane showed it pinning rows at `working`.
  */
 export function createOrcaStatusExtension(
 	options: OrcaStatusExtensionOptions = {},
@@ -54,9 +50,6 @@ export function createOrcaStatusExtension(
 		((line: string): void => {
 			process.stderr.write(`${line}\n`);
 		});
-	const readPresence =
-		options.readPresence ??
-		((): PresenceCounts | undefined => readPresenceCounts(presenceDirs(env.HOME ?? env.USERPROFILE ?? homedir())));
 
 	return (pi: ExtensionAPI): void => {
 		// Children are expected: a subagent inherits the environment and must not
@@ -147,15 +140,9 @@ export function createOrcaStatusExtension(
 					});
 				}
 
-				// The fallback only matters until a channel speaks; `countsOf` enforces
-				// that, so a stale file can never outvote a live channel.
-				let counts: PresenceCounts | undefined;
-				try {
-					counts = readPresence();
-				} catch {
-					counts = undefined;
-				}
-				if (counts) rollup = applyPresenceCounts(rollup, { counts });
+				// The presence file was removed here: it was a cross-session snapshot,
+				// read once and never expiring, which pinned a `/resume`d session's row at
+				// `working - 1 job` forever (owner report, 2026-12-15).
 
 				// `terminal` is reachable only from a widget factory, never from here.
 				if (ctx.mode !== "tui" || !ctx.hasUI) return;

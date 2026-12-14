@@ -105,7 +105,6 @@ test("(j) a gentle-shell TUI session installs the seam in front of setProgramSta
   const { ctx, widgets } = makeCtx({ terminal });
   createOrcaStatusExtension({
     env: GENTLE_SHELL_ENV,
-    readPresence: () => undefined,
     log: () => {
       throw new Error("a gentle-shell session must not log");
     },
@@ -130,7 +129,7 @@ test("(k) a non-TUI mode or a context without UI does not call setWidget", () =>
     const pi = makePi();
     const { terminal } = makeTerminal();
     const { ctx, widgets } = makeCtx({ terminal, mode, hasUI });
-    createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {}, readPresence: () => undefined })(pi);
+    createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
     start(pi, ctx);
     assert.equal(widgets.length, 0, `mode=${mode} hasUI=${hasUI}`);
   }
@@ -140,7 +139,7 @@ test("(l) session_shutdown disposes the seam and clears the widget", () => {
   const pi = makePi();
   const { terminal, calls, original } = makeTerminal();
   const { ctx, widgets } = makeCtx({ terminal });
-  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {}, readPresence: () => undefined })(pi);
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
   start(pi, ctx);
   assert.notEqual(terminal.setProgramStatus, original);
   shutdown(pi, ctx);
@@ -156,7 +155,7 @@ test("(m) a settle while subagents run is published as working, identity intact"
   const pi = makePi();
   const { terminal, calls } = makeTerminal();
   const { ctx } = makeCtx({ terminal });
-  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {}, readPresence: () => undefined })(pi);
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
   start(pi, ctx);
   pi.events.emit("herdr:busy", { active: true, label: "2 subagents running" });
   terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
@@ -171,7 +170,7 @@ test("(n) when the work drains, the host's terminal state is republished through
   const pi = makePi();
   const { terminal, calls } = makeTerminal();
   const { ctx } = makeCtx({ terminal });
-  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {}, readPresence: () => undefined })(pi);
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
   start(pi, ctx);
   pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
   terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
@@ -185,26 +184,11 @@ test("(n) when the work drains, the host's terminal state is republished through
   );
 });
 
-test("(o) the presence fallback corrects a settle when no bus ever spoke", () => {
-  const pi = makePi();
-  const { terminal, calls } = makeTerminal();
-  const { ctx } = makeCtx({ terminal });
-  createOrcaStatusExtension({
-    env: GENTLE_SHELL_ENV,
-    log: () => {},
-    readPresence: () => ({ running: 1, queued: 0, waiting: 0 }),
-  })(pi);
-  start(pi, ctx);
-  terminal.setProgramStatus({ app: "gentle-shell", state: "idle", message: "host idle" });
-  assert.equal(calls[0].state, "working");
-  assert.equal(calls[0].message, "1 job");
-});
-
 test("(p) after shutdown the bus subscriptions are gone and the status passes through", () => {
   const pi = makePi();
   const { terminal, calls } = makeTerminal();
   const { ctx } = makeCtx({ terminal });
-  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {}, readPresence: () => undefined })(pi);
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
   start(pi, ctx);
   shutdown(pi, ctx);
   assert.equal(pi.channels.get("herdr:busy").length, 0, "the handler must be unsubscribed");
@@ -245,7 +229,7 @@ test("(r) a relabel does not turn the row terminal", async () => {
   const pi = makePi();
   const { terminal, calls } = makeTerminal();
   const { ctx } = makeCtx({ terminal });
-  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {}, readPresence: () => undefined })(pi);
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
   start(pi, ctx);
   pi.events.emit("herdr:busy", { active: true, label: "2 subagents running" });
   terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "orchestrator" });
@@ -261,7 +245,7 @@ test("(s) a second session_start resets the session and never reverts a dead one
   const pi = makePi();
   const first = makeTerminal();
   const second = makeTerminal();
-  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {}, readPresence: () => undefined })(pi);
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
   start(pi, makeCtx({ terminal: first.terminal }).ctx);
   pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
   first.terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "session one" });
@@ -286,7 +270,7 @@ test("(s2) a re-entry without a shutdown still resets the previous session", asy
   const pi = makePi();
   const first = makeTerminal();
   const second = makeTerminal();
-  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {}, readPresence: () => undefined })(pi);
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
   start(pi, makeCtx({ terminal: first.terminal }).ctx);
   pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
   first.terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "session one" });
@@ -299,4 +283,20 @@ test("(s2) a re-entry without a shutdown still resets the previous session", asy
   pi.events.emit("herdr:busy", { active: false });
   await tick();
   assert.equal(second.calls.length, 0, "session two must not revert session one's correction");
+});
+
+test("(o) a session where no channel ever speaks invents no work", () => {
+  // Owner report, 2026-12-15: after /resume, a session whose row had no bus
+  // events showed "working - 1 job" forever, because a once-read presence
+  // snapshot was treated as pending work that nothing could ever clear. The
+  // source is gone; this pins that an eventless session stays at the host state.
+  const pi = makePi();
+  const { terminal, calls } = makeTerminal();
+  const { ctx } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  terminal.setProgramStatus({ app: "gentle-shell", state: "idle", message: "" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "idle", message: "" });
+  assert.deepEqual(calls.map((c) => c.state), ["idle", "done", "idle"], "nothing was corrected without a channel");
 });

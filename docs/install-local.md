@@ -35,7 +35,7 @@ terminal, and that is what proves the test can see the difference.
 2. **GREEN** — enable it again, restart, repeat the same scenario. The row must stay `working` with a
    count ("1 job", "2 subagents"), and when the work drains it must return to `done` on its own.
 3. Do it once more with a **second pane idle at the same time**: the idle pane must stay `done`, which is
-   the check that the presence fallback is not stealing another session's counts.
+   the check that another session's work never reaches this row.
 
 ## Observing without screenshots
 
@@ -71,5 +71,5 @@ flags.
 
 Known limits to keep in mind while judging: the counts message has not been observed reaching Orca's
 database (the stored rows carry state and identity, not our message); the revert needs a bus event, so a
-home with only presence files can still go stale; and a gentle-pi older than 5.1.0 loads as a silent
+noop; and a gentle-pi older than 5.1.0 loads as a silent
 no-op rather than a loud failure.

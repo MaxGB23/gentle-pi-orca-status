@@ -25,7 +25,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "harness": "node tools/session-harness.mjs",
-    "test": "node --test --experimental-strip-types test/manifest.test.mjs test/seam.test.mjs test/extension.test.mjs test/rollup.test.mjs test/rule.test.mjs test/presence.test.mjs test/wiring.test.mjs"
+    "test": "node --test --experimental-strip-types test/manifest.test.mjs test/seam.test.mjs test/extension.test.mjs test/rollup.test.mjs test/rule.test.mjs test/wiring.test.mjs"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",

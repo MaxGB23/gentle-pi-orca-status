@@ -15,9 +15,8 @@ host last offered, never one it invented. Nothing here needs a fifth state.
 
 | Source | Signal | Transport | Covers | If missing |
 |---|---|---|---|---|
-| `herdr:busy` | `{ active: true, label }` \| `{ active: false }` | `pi.events` | Background subagents | The presence header's `running`, consulted only while no channel has spoken |
-| `gentle-ai:jobs-sidebar` | `{ sessionId, snapshot: { jobs: [...] } }` | `pi.events` | Background commands and CI waits | The presence header's `running`, same rule |
-| `presence/*.header.json` | `counts { running, queued, waiting, finished }` | Files under the agent home | Queues of other panels | Optional; skip on error |
+| `herdr:busy` | `{ active: true, label }` \| `{ active: false }` | `pi.events` | Background subagents | no fallback: the count stays 0 |
+| `gentle-ai:jobs-sidebar` | `{ sessionId, snapshot: { jobs: [...] } }` | `pi.events` | Background commands and CI waits | no fallback: the count stays 0 |
 
 Jobs are the fragile one: gentle-shell keeps them in memory only, so the event channel is the only
 live source, and the replay request is the only way to seed state at load.
