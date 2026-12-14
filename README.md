@@ -1,5 +1,7 @@
 # gentle-pi-orca-status
 
+![gentle-pi-orca-status: a gentle-shell window listing agent rows in the four Orca states — working, done, blocked and waiting](https://raw.githubusercontent.com/MaxGB23/gentle-pi-orca-status/main/docs/images/readme-main.jpeg)
+
 Orca keeps painting a gentle-shell pane as `done` at the moment the turn ends, even when a
 background subagent, a background job or a CI wait is going to resume that session. This package
 corrects the row: it keeps a session non-terminal while real work is pending, and it names the
@@ -16,8 +18,7 @@ execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed
 Not published to npm. Two routes, both loading `src/index.ts` straight from the `pi` key in
 `package.json`:
 
-- **From the repository**: `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status` (private;
-  you need access).
+- **From the repository**: `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status` (public).
 - **From a local checkout**: `gentle-shell install /path/to/gentle-pi-orca-status` — the directory is
   loaded from its resolved path without copying it, so an edit here is live after `/reload`.
 
@@ -30,7 +31,7 @@ a `ui.setWidget` factory, because `session_start` hands no terminal and no other
 Load order against gentle-pi's own identity wrapper does not matter: that wrapper forces `app` and this
 one copies `state`/`message` from the host status, so either nesting keeps the identity intact.
 
-The step-by-step real-pane procedure is in `docs/install-local.md`.
+The step-by-step real-pane procedure is in [docs/install-local.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/install-local.md).
 
 ## The change in one table
 
@@ -70,12 +71,12 @@ The step-by-step real-pane procedure is in `docs/install-local.md`.
 
 | Doc | Answers |
 |---|---|
-| [docs/state-model.md](docs/state-model.md) | Which state is published for each input, and in what precedence. |
-| [docs/architecture.md](docs/architecture.md) | Where the extension sits in the status path, and why there. |
-| [docs/verification.md](docs/verification.md) | How to prove RED and GREEN by reading Orca's own database. |
-| [docs/references.md](docs/references.md) | Every version-bound claim, with path and line. |
-| [docs/decisions.md](docs/decisions.md) | What was rejected, and why. |
-| [docs/claim-audit.md](docs/claim-audit.md) | The 2026-12-07 verification record: every claim, its verdict, and what remains unverifiable. |
+| [docs/state-model.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/state-model.md) | Which state is published for each input, and in what precedence. |
+| [docs/architecture.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/architecture.md) | Where the extension sits in the status path, and why there. |
+| [docs/verification.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/verification.md) | How to prove RED and GREEN by reading Orca's own database. |
+| [docs/references.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/references.md) | Every version-bound claim, with path and line. |
+| [docs/decisions.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/decisions.md) | What was rejected, and why. |
+| [docs/claim-audit.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/claim-audit.md) | The 2026-12-07 verification record: every claim, its verdict, and what remains unverifiable. |
 
 ## Non-affiliation
 
