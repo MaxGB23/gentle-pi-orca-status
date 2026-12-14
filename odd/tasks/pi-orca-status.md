@@ -249,3 +249,10 @@ against 5.1.0-main, so T2 must re-verify the seam, the reporter's event set and 
 wrapper's gating and the two job channels against the builds now installed before any code is written.
 
 **L14 (implementation, 2026-12-14):** T2 delivered at the commit above. `installSeam` follows gentle-pi's own wrapper shape — install inside a `ui.setWidget` factory, dispose on `session_shutdown`, restore only when the method is still ours — and adds the structural identity guard: the outgoing status is a copy of the host's, and only `state` and `message` can come from the decision, so `app` is unreachable to a buggy decider. `clear` bypasses the decision entirely. The entry gates child sessions first, then refuses anything whose `PI_PROGRAM_STATUS_APP` is not `gentle-shell` with one stderr line: that line is the S4b check, because pi suppresses peer installation and the manifest cannot fail loudly on its own. `decideStatus` returns `undefined`; T4 replaces that body, not the seam. One config decision was needed and taken with evidence: `allowImportingTsExtensions` in `tsconfig.json`, because tsc on `nodenext` demands `.js` while Node's type stripping demands the real `.ts` — and gentle-pi itself imports that way (`extensions/gentle-agents.ts:75`), since pi loads these sources through jiti with no build step. 22 tests; five mutations were run by the parent and every one is fatal: a decision that sets `app`, a removed `clear` short-circuit, an unconditional restore, a removed double-install guard, and a dead child guard.
+
+**L15 (delivery shape, 2026-12-14):** the branch passed the ~400 authored-line slice at T2. Recorded
+boundaries: **slice 1** `main..e5e88f3` — the plan corrections re-read against pi 1.9.0 and
+gentle-pi 5.3.0, the T1 skeleton with its manifest suite and CI, and the Q14 record; **slice 2**
+`e5e88f3..a12430d` — the identity-preserving seam, the load-time check and their 22 tests. Delivery
+shape when publishing: two chained pull requests in that order. Slice 2 cannot land alone: its tests
+load the suite scripts and the `allowImportingTsExtensions` option that slice 1 introduces.
