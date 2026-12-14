@@ -165,7 +165,7 @@ file stays the execution ledger (specs, tasks, log).
       never mutated and `clear` passes through untouched. T2 also carries the load-time compatibility check S4b now requires.
 - [x] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
       payload shapes.
-- [ ] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
+- [x] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
 - [ ] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
 - [ ] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
       GREEN procedures documented with their commands.
@@ -271,3 +271,18 @@ removed rather than kept as a dead flag. 12 tests; eleven mutations run by the p
 One of them — loose count validation — survived the first pass and exposed a test of mine that packed
 three defects into one payload, so only the first was ever exercised. Split into one defect per
 payload, it now fails as it should.
+
+**L17 (implementation, 2026-12-14):** T4 delivered as a pure rule with an injected publisher. Design
+notes worth keeping. The precedence `blocked > working > idle` and the "never suppress an error" clause
+are one whitelist (`done`/`idle` only), not a chain of conditions. Guard 2 of S7b is enforced *by
+construction*: an `error` can never become the replaced status, so there is nothing to revert — I had
+written an explicit `if (pending.state === "error") return;` and removed it rather than keep a branch
+that no mutation can reach; the comment on the whitelist states guard 2 explicitly instead. Guard 1 is
+provenance: any host status the rule does not correct clears the memory, even a payload identical to the
+correction it wrote. Guard 3 is satisfied by the caller passing the seam-wrapped method. Guard 4 is the
+missing memory. 15 tests; eight mutations. One mutation survived the first pass — clearing the provenance
+*before* publishing instead of after — because a passive publisher cannot see the difference. That
+survival was the finding: in production the publisher *is* the seam, so `decide` runs synchronously
+inside the revert, and a job starting at that instant would have erased the fresh provenance and left the
+row at `working` forever. A re-entrant-publisher test now kills that mutation. The bus/presence wiring
+and the S8 fail-open rails stay in T5, where the window/exception behaviour belongs.
