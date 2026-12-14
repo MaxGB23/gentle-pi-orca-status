@@ -166,7 +166,7 @@ file stays the execution ledger (specs, tasks, log).
 - [x] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
       payload shapes.
 - [x] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
-- [ ] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
+- [x] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
 - [ ] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
       GREEN procedures documented with their commands.
 - [ ] T7 — Publish: npm with `pi-package`, tag, and install instructions verified on a clean
@@ -293,3 +293,20 @@ unit on purpose: the rule is the only consumer of the rollup, and reading either
 contract between them. T5 will extend this slice rather than start a fourth: the wiring and the S8 rails
 are what make the rule reachable, and reviewing a rule that nothing calls would be reviewing a library.
 Delivery stays two chained PRs as planned, with slice 3 joining slice 2.
+
+**L19 (implementation, 2026-12-14):** T5 delivered. Evidence used, all read before writing: pi's
+`EventBus` is exactly `{ emit(channel, data), on(channel, handler) => unsubscribe }`
+(`dist/core/event-bus.d.ts:1-3`); gentle-pi reads presence from two homes
+(`lib/tower-presence.ts:17`); and a header validates all four counters as integers
+(`lib/orchestrator-presence.ts:109-112`). That last one changed the code: I had validated three, the
+test failed, and the format is four — a header that lost a counter is a header from another format, not
+three quarters of the truth. Presence headers are read all-or-nothing, the first home with content wins
+(otherwise the same session counts twice), hidden files and non-`.header.json` files are skipped, and a
+missing directory is a non-answer. The fallback supplies `queued`/`waiting` always and `jobs` only until
+a snapshot speaks. The publisher is the seam-wrapped method, so guard 3 of S7b holds by wiring, not by
+convention. S8: no timer exists to unref — the presence read happens once on `session_start`, off the
+turn path, and handlers are wrapped so a failure can never surface inside another extension's emit. The
+plain-pi no-op (Q4) is the S4b line from T2. 10 new tests (69 total). Four of my first mutation attempts
+were malformed rather than informative — one still caught its own throw, one disabled a flag instead of
+the behaviour, two broke syntax and collapsed the pass count; diagnosing that distinction is why the
+mutation pass is worth running.
