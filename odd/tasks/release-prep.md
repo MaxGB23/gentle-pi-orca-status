@@ -1,8 +1,8 @@
 # Release prep: packaging trim, CI gates and contribution policy
 
 Plan for finishing `gentle-pi-orca-status` before T7 (publish). It records what is already true, what
-remains, and the claims a judge can falsify. Nothing below is implemented yet except where a row says
-`Commit:`.
+remains, the claims a judge can falsify, and the adjudication of round `r1-release-prep`. Nothing below
+is implemented yet except where a row says `Commit:`.
 
 ## Specs
 
@@ -24,42 +24,95 @@ remains, and the claims a judge can falsify. Nothing below is implemented yet ex
 
 ## Claims (what a judge can falsify)
 
+Numbers carry their measuring command; re-run it, they drift with every edit.
+
 | # | Claim | Evidence |
 |---|---|---|
-| D1 | At this commit `npm pack --dry-run` prints 8 files, 12.1 kB package size, 32.4 kB unpacked: `LICENSE`, `README.md`, `package.json`, and 5 files of `src/`. | re-run `npm pack --dry-run` |
-| D2 | Before commit `ebff73a` the same command printed 15 files, 33.4 kB, 91.1 kB unpacked (7 files of `docs/` among them). | re-run at `0cfba2c` |
-| D3 | `npm test` runs 71 passing tests over 6 suites; `package.json` names all 6; `test/manifest.test.mjs` fails when a suite under `test/` is not named in the script. | re-run `npm test`; `test/manifest.test.mjs:84-92` |
-| D4 | `test/manifest.test.mjs:58-63` pins the lockfile root version to `package.json`; `:40-57` pins CI actions, runner names, the three commands and the absence of publish/release. | read `test/manifest.test.mjs` |
-| D5 | No file of `src/`, `test/` or `tools/` reads `docs/` at runtime, and no test asserts the contents of `files`. | `grep -rn docs src test tools` |
-| D6 | `main` is 42 commits behind this branch and lacks `src/`, `docs/install-local.md` and `docs/images/readme-main.jpeg`; the README image and docs links point at `main`, so they resolve only after merge. | `git rev-list --count main..HEAD`; `git ls-tree -r --name-only main` |
+| D1 | `npm pack --dry-run` prints 8 files: `LICENSE`, `README.md`, `package.json`, 5 files of `src/`; at `43b8511` the sizes were 12.2 kB packed and 32.7 kB unpacked (they drift with README edits; re-run the command). | `npm pack --dry-run` |
+| D2 | Before commit `ebff73a` the same command printed 15 files (7 of them under `docs/`), 33.4 kB packed, 91.1 kB unpacked. | `git archive 0cfba2c \| tar -x -C <tmp>` then `npm pack --dry-run` in `<tmp>` |
+| D3 | `npm test` runs 71 passing tests over 6 suites; `package.json` names all 6; `test/manifest.test.mjs:85-94` (assertion at line 93) fails when a suite under `test/` is not named in the script. | re-run `npm test` |
+| D4 | `test/manifest.test.mjs:41-55` pins CI actions, runner names, the three commands and the absence of publish/release; `:61` pins the lockfile root version to `package.json`. | read `test/manifest.test.mjs` |
+| D5 | No file of `src/`, `test/` or `tools/` reads `docs/` at runtime, and no test mentions `files`. | `grep -rn docs src test tools` |
+| D6 | `main` lacks `src/`, `docs/install-local.md` and `docs/images/readme-main.jpeg`; the README image and docs links point at `main`, so they resolve only after merge. The branch is ahead of `main` and gets further ahead with every commit (`git rev-list --count main..HEAD`: 43 at `43b8511`). | `git ls-tree -r --name-only main` |
 | D7 | `package.json` declares neither `engines` nor `scripts.prepublishOnly`. | read `package.json` |
-| D8 | The host floors are higher than `22`: `@earendil-works/pi-coding-agent@1.10.0` declares `engines.node >=22.19.0`; `gentle-pi@5.3.0` declares `^22.19.0 \|\| >=23.6.0` (read from installed `node_modules`). | `node_modules/*/package.json` |
-| D9 | Neither sibling project uses DCO or CLA; both require issue-first with `status:approved`, typed labels, a branch pattern and a PR-policy job. | `M:/funky-forge-v2/CONTRIBUTING.md:6-24`, `M:/funky-secure-v2/CONTRIBUTING.md:39-42,80-81` |
+| D8 | The host floors are: `@earendil-works/pi-coding-agent@1.10.0` declares `engines.node >=22.19.0`; `gentle-pi@5.3.0` declares `^22.19.0 \|\| >=23.6.0` (installed `node_modules`). Their intersection is gentle-pi's range: `^22.19.0 \|\| >=23.6.0`. | `node_modules/*/package.json` |
+| D9 | Neither sibling project uses DCO or CLA. Both require issue-first; `funky-secure` labels an issue `status:approved` before it is workable, names the branch pattern `type/description`, requires one `type:*` label and runs `pr-policy` on pushes to `main`. | `M:/funky-forge-v2/CONTRIBUTING.md:6-24`; `M:/funky-secure-v2/CONTRIBUTING.md:39-42,69-71,80-81,145` |
 | D10 | npm always includes `README.md` and `LICENSE` in the tarball regardless of `files`. | npm docs "Developers" |
 | D11 | Whether npmjs.com renders a relative README image path was not verified here (the page answers 403 through Cloudflare); both sibling packages ship their image inside the tarball and use a relative path, so that evidence does not decide it. | `curl` attempt; `npm view funky-secure readme` |
-| D12 | The native review lineage `review-ee379e3a0c92228e` approved the frozen target `sha256:255e0a19d89596c0b5ee6c35ff1619b60f3b3bea1d5d4c791b98cc19e3502935` (4 files, 38 lines, medium tier) and its authority was acknowledged. | review closure payload |
+
+## Considered inputs and failure paths (round `r1-release-prep`, Q8)
+
+- **Install without gentle-shell.** `peerDependencies.gentle-pi >=5.1.0` is not optional, so a plain-pi
+  install gets an unresolved peer; the README already says plain pi is a deliberate no-op, and
+  `test/extension.test.mjs` case (h) pins the `PI_PROGRAM_STATUS_APP` check. No new task.
+- **Node 23.0–23.5.** Inside pi's `>=22.19.0` but outside gentle-pi's `^22.19.0 || >=23.6.0`; any
+  `engines` value must use the intersection (D8).
+- **Publish is immutable.** A published `0.1.0` cannot be replaced; the only routes are deprecate or
+  `0.1.1`. A bad publish is superseded, never unpublished; no rollback is promised.
+- **Release workflow (T7)** runs on tags and needs `id-token: write`; whatever publish-time script exists
+  then fires inside CI, not on a laptop.
 
 ## Tasks
 
-- **T1** — `engines` in `package.json`. Proposed value `>=22.19.0`, the floor of the peer host (D8), not
-  `>=22`. Acceptance: `npm test` green and `npm pack --dry-run` still 8 files. Commit: —
-- **T2** — `scripts.prepublishOnly: "npm run typecheck && npm test"`. Acceptance: the script runs the two
-  commands and exits non-zero when either fails. Commit: —
+- **T1** — `engines.node` in `package.json`, value `^22.19.0 || >=23.6.0` (D8 intersection). **Open owner
+  decision**: under S7 the judges found no observed failure it prevents — npm treats `engines` as
+  advisory and prints a warning at install. One line of metadata, zero runtime cost, but it is a signal,
+  not a gate: keep only if you name the observed failure, otherwise drop it. Acceptance if kept: one
+  assertion pinning the value in `test/manifest.test.mjs`, `npm test` green, tarball file set unchanged.
+  Commit: —
+- **T2** — DROPPED (S7, both judges agree): `prepublishOnly` would add a publish-time gate that CI
+  already covers with `npm run typecheck` and `npm test`, and no observed failure motivates it. Its
+  acceptance was also unreachable without a real publish. Commit: —
 - **T3** — pin the trimmed surface in `test/manifest.test.mjs` with one assertion:
   `assert.deepEqual(pkg.files, ["src"])`. Acceptance: the suite fails when a `docs` entry returns.
   Commit: —
 - **T4** — DROPPED as overengineering (S7): pinning CI runner labels to exact images and SHA-pinning
-  actions. No observed failure it prevents; the sibling repos needed it for their own drift gates.
+  actions. No observed failure it prevents.
 - **T5** — README/docs polish at T7: recompute every number the README states (test total, file count),
-  and say plainly in the README that the docs links and the image resolve only after merge (D6).
-  Commit: —
+  and say plainly that docs links and the image resolve only after merge (D6). Commit: —
 - **T6** — contribution policy: an owner decision, not a task yet. Option A: no `CONTRIBUTING.md`; three
   lines in the README (conventional commits, run `npm test` and `npm pack --dry-run`, issues welcome).
   Option B: a short `CONTRIBUTING.md` carrying only those three lines. Everything else from the siblings
   is dropped (S6, S7). Commit: —
 - **T7** — deferred to the publish task: tag-triggered release workflow, `id-token: write`, tag==version
-  guard, and the decision on `--provenance` (both siblings avoided it). Commit: —
+  guard, a `npm publish --dry-run` before the real publish, and the decision on `--provenance` (both
+  siblings avoided it). Commit: —
 - **T8** — deferred to the backlog session (obs 1942). Commit: —
+
+## Adjudication — round `r1-release-prep`
+
+Artifact frozen: `odd/tasks/release-prep.md` at commit `43b8511fae3f43619c78a90877130130fece9007`, blob
+`7d35f2c536a7b24ad4311af5ebc40c1da56b6de1`, 78 lines. Mode PAIR (purpose `cover`): `jd-judge-a`
+(`opencode-go/deepseek-v4.1-flash`, task `mxnw7ibw-2-hbxr`, 12 rows) and `jd-judge-b`
+(`opencode-go/muse-spark-1.3-contributor`, task `mxnw7ic0-3-ox6c`, 7 rows); 9 questions, 19 rows
+returned. Judges: verdicts are the parent's; the parent verified each finding before it became work
+(rule 8).
+
+Verify, decision before launch: met (the artifact carries counts and exit codes).
+Verify, result: the parent ran `npm test` → exit 0, 71/71, and `npm pack --dry-run` → exit 0, 8 files,
+12.2 kB / 32.7 kB packed/unpacked. Prior-commit sizes re-run by the parent through `git archive 0cfba2c`
+into a temporary directory → 15 files, 33.4 kB / 91.1 kB.
+
+| Finding | Verdict | Fact that decided it |
+|---|---|---|
+| JD-A-001, JD-B-001 (D1 sizes) | **confirmed** | parent's re-run prints 12.2 kB / 32.7 kB; the plan cited figures measured before the README edit. D1 now carries the command and the date-free wording. |
+| JD-A-002, JD-B-002 (D6 count) | **confirmed** | `git rev-list --count main..HEAD` = 43 at `43b8511`; the count grows with every commit, so D6 keeps the durable absence and the command, not a frozen number. |
+| JD-A-003, JD-B-007 (D3 citation) | **confirmed** | the suite spans `test/manifest.test.mjs:85-94`, the deciding assertion is line 93. Fixed to `:85-94`. |
+| JD-A-004 (D4 citation) | **confirmed** | CI test spans `:41-55`; the lockfile version assertion is line 61. Fixed. |
+| JD-A-005 (D9 citation) | **confirmed** | `funky-secure/CONTRIBUTING.md:69-71` is where `status:approved` is stated, `:80-81` the branch regex, `:145` `pr-policy`; citation now names all four spans. |
+| JD-A-006, JD-B-005 (D12 unverifiable) | **confirmed** | the review payload exists only in the session, not in the repository. D12 was removed from the claims table; the review record is session evidence. |
+| JD-A-007, JD-B-003 (T1 range) | **confirmed** | gentle-pi@5.3.0 declares `^22.19.0 \|\| >=23.6.0`; T1 now uses the intersection and names the acceptance. |
+| JD-A-008, JD-A-009, JD-B-004 (T2) | **confirmed** | CI pins `typecheck` and `test` at `test/manifest.test.mjs:41-55`; no observed failure motivates `prepublishOnly`, and the acceptance needed a real publish. T2 dropped. |
+| JD-A-010 (T1 overengineering) | **confirmed** | under S7 `engines` is advisory metadata with no observed failure; T1 became an open owner decision with that trade stated. |
+| JD-A-011, JD-A-012 (Q8/Q9 gaps) | **confirmed** | added to "Considered inputs and failure paths": install without gentle-shell, Node 23.0–23.5, immutable publish with no rollback promise, release workflow publishing at T7. |
+| JD-B-006 (D2 sizes unverified by a judge) | **confirmed as a gap, closed by the parent** | a read-only judge cannot check out a commit; the parent measured 33.4 kB / 91.1 kB through `git archive` into a temporary directory. D2 keeps the recipe. |
+
+Questions with no row from both judges: Q3 (sweeps and absences), Q4 (third-party premises), Q6
+(substitution and ordering). `jd-judge-b` also returned no row for Q5 and Q9; `jd-judge-a` returned rows
+for both (JD-A-008 for Q5, JD-A-012 for Q9).
+
+Deferred rows: none. Working record `.judge/r1-release-prep/` stays until round `r2` closes, then the
+parent deletes it.
 
 ## Log
 
