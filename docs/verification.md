@@ -93,6 +93,29 @@ the factories are registered, but nothing in this repository has observed it wit
 real run settles it: if the probe's file is empty, the order was the other way round and the two `-e`
 flags swap.
 
+## Real-session harness
+
+```bash
+npm run harness        # or: node tools/session-harness.mjs
+```
+
+Not part of `npm test`: it creates a real `AgentSession` over `SettingsManager.inMemory()` and
+`SessionManager.inMemory()`, needs no credentials and writes nothing to disk, but it does depend on pi
+internals. It replaces only the UI — a fake `uiContext.setWidget` runs the factory against a fake
+terminal — and leaves pi's real loader, real `session_start` binding and real `EventBus` in place.
+
+It runs the same five assertions twice:
+
+1. **the shipped entry**, exactly as `pi -e` and `pi.extensions` load it (`DefaultResourceLoader` with
+   `additionalExtensionPaths`): the widget key must appear, which proves the default export is a
+   factory pi can call;
+2. **the wiring**, through pi's real bus: idle passes through, a busy rollup turns `done` into
+   `working` with the counts, draining it reverts to the host's state, and a malformed payload
+   changes nothing.
+
+This is the check that caught a shipping-blocking defect: the default export returned a factory
+instead of being one, so a real session registered nothing while every unit test passed.
+
 ## Limits of this environment
 
 - **A fully isolated agent home cannot run a turn here.** `pi --agent-dir $(mktemp -d)` stops before

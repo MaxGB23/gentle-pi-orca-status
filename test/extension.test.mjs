@@ -3,7 +3,7 @@
 // failure the peerDependency cannot provide.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createOrcaStatusExtension } from "../src/index.ts";
+import orcaStatusExtension, { createOrcaStatusExtension } from "../src/index.ts";
 
 const GENTLE_SHELL_ENV = { PI_PROGRAM_STATUS_APP: "gentle-shell" };
 
@@ -203,4 +203,21 @@ test("(p) after shutdown the bus subscriptions are gone and the status passes th
   pi.events.emit("herdr:busy", { active: true, label: "3 subagents running" });
   terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
   assert.equal(calls[0].state, "done", "a disposed extension decides nothing");
+});
+
+// T6 finding, from the real-session harness (tools/session-harness.mjs): pi loads
+// the default export and calls it as \`factory(api)\`, discarding whatever it returns.
+// A default export that *returns* a factory reads correctly in a text assertion and
+// registers nothing in a real session — which is exactly what happened here.
+test("(q) the default export is a factory pi can call, not a factory factory", () => {
+  const saved = process.env.PI_PROGRAM_STATUS_APP;
+  process.env.PI_PROGRAM_STATUS_APP = "gentle-shell";
+  try {
+    const pi = makePi();
+    orcaStatusExtension(pi);
+    assert.deepEqual([...pi.handlers.keys()].sort(), ["session_shutdown", "session_start"]);
+  } finally {
+    if (saved === undefined) delete process.env.PI_PROGRAM_STATUS_APP;
+    else process.env.PI_PROGRAM_STATUS_APP = saved;
+  }
 });

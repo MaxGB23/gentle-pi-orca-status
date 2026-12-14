@@ -72,11 +72,11 @@ test("T1: gitignore covers generated artifacts and keeps judge output ignored", 
 
 test("T2: the entry exports the factory and keeps a default export", () => {
   // Text can only prove wiring: that the entry pi loads exports both the factory
-  // and a default export. "No behaviour at import time" is not text-provable and
-  // is not attempted here — test/extension.test.mjs cases (h) and (i) prove it
-  // executably by calling the factory with an incompatible environment and with a
-  // child environment and asserting that nothing is registered. Keep the real
-  // proof there, not in a regex.
+  // and a default export. Behaviour is not text-provable and is not attempted here:
+  // extension.test.mjs case (q) proves the default export really is a factory pi can
+  // call. That distinction cost a shipping-blocking defect — a default export that
+  // *returns* a factory satisfied this regex and registered nothing at all in a real
+  // session, which tools/session-harness.mjs then caught.
   const entry = read(pkg.pi.extensions[0]);
   assert.match(entry, /export default/);
   assert.match(entry, /export function createOrcaStatusExtension/);

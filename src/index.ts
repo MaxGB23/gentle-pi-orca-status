@@ -129,4 +129,16 @@ export function createOrcaStatusExtension(
 	};
 }
 
-export default createOrcaStatusExtension;
+/**
+ * The default export pi loads and calls with `factory(api)`.
+ *
+ * It has to *be* the factory, not return one: pi calls whatever the default
+ * export is, discards its return value, and moves on. Handing it
+ * `createOrcaStatusExtension` directly therefore registered nothing at all in a
+ * real session, silently and with no load error — the real-session harness in
+ * `tools/session-harness.mjs` is what caught it, because every unit test faked
+ * pi and called the factory itself.
+ */
+export default function orcaStatusExtension(pi: ExtensionAPI): void {
+	createOrcaStatusExtension()(pi);
+}
