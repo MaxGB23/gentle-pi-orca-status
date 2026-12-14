@@ -234,7 +234,7 @@ answered; Q3 is blocked by pi's root-record-only emitter.
 (sha256 checked against the staging copies). The staging tree under `M:\pruebas` is left in place;
 deleting it is the owner's decision.
 
-**L10 (implementation, 2026-12-14):** T1 delivered at `55eca7d` on `feat/package-skeleton`: manifest
+**L13 (implementation, 2026-12-14):** T1 delivered at `55eca7d` on `feat/package-skeleton`: manifest
 with `pi.extensions`, `pi-package` keyword, `peerDependencies` (`@earendil-works/pi-coding-agent: "*"`,
 `gentle-pi: ">=5.1.0"`), strict `tsconfig` with `noEmit`, an empty `ExtensionFactory` entry typed
 against pi's own declaration, MIT license, CI matrix over ubuntu/windows and node 22/24 running
