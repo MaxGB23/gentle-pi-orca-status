@@ -1,0 +1,72 @@
+// Regression probes for S4/S4b/S9/T1: manifest, metadata, entry, CI and ignore rules.
+// The forbidden-token list is assembled from parts on purpose: this file asserts their absence.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(resolve(root, p), "utf8");
+const pkg = JSON.parse(read("package.json"));
+const lock = JSON.parse(read("package-lock.json"));
+
+test("S4: package name is gentle-pi-orca-status", () => {
+  assert.equal(pkg.name, "gentle-pi-orca-status");
+});
+
+test("S9: pi-package keyword and a pi.extensions entry that exists", () => {
+  assert.ok(pkg.keywords.includes("pi-package"));
+  assert.equal(pkg.pi.extensions.length, 1);
+  const entry = pkg.pi.extensions[0];
+  assert.ok(existsSync(resolve(root, entry)), "missing entry " + entry);
+  assert.match(read(entry), /export default/);
+});
+
+test("S9: host package is a star peer and there is no dependencies object", () => {
+  assert.equal(pkg.peerDependencies["@earendil-works/pi-coding-agent"], "*");
+  assert.equal(pkg.dependencies, undefined);
+});
+
+test("S4b: description names gentle-pi and its floor is a peer", () => {
+  assert.match(pkg.description, /gentle-pi/);
+  assert.equal(pkg.peerDependencies["gentle-pi"], ">=5.1.0");
+});
+
+test("T1: LICENSE is MIT", () => {
+  assert.match(read("LICENSE"), /^MIT License/);
+});
+
+test("T1: CI typechecks on Linux and Windows via npm ci, with no publish surface", () => {
+  const ci = read(".github/workflows/ci.yml");
+  assert.match(ci, /ubuntu-latest/);
+  assert.match(ci, /windows-latest/);
+  assert.match(ci, /npm ci/);
+  assert.match(ci, /npm run typecheck/);
+  const forbidden = ["npm " + "publish", "NODE_AUTH" + "_TOKEN", "secret" + "s.", "de" + "ploy"];
+  for (const s of forbidden) assert.ok(!ci.includes(s), "CI must not contain " + s);
+  assert.match(ci, /permissions:\s*\n\s*contents: read/);
+});
+
+test("T1: committed lockfile agrees with package.json root fields", () => {
+  const rootLock = lock.packages[""];
+  assert.equal(lock.lockfileVersion, 3);
+  assert.equal(rootLock.name, pkg.name);
+  assert.equal(rootLock.version, pkg.version);
+  assert.deepEqual(rootLock.peerDependencies, pkg.peerDependencies);
+  assert.deepEqual(rootLock.devDependencies, pkg.devDependencies);
+});
+
+test("T1: gitignore covers generated artifacts and keeps judge output ignored", () => {
+  const gi = read(".gitignore");
+  for (const p of ["node_modules/", "dist/", "*.tsbuildinfo", ".judge/"]) {
+    assert.ok(gi.includes(p), "missing ignore rule " + p);
+  }
+});
+
+test("T1: the entry is an empty ExtensionFactory with no behaviour", () => {
+  const entry = read(pkg.pi.extensions[0]);
+  assert.match(entry, /const extension: ExtensionFactory = \(_pi: ExtensionAPI\): void => \{\};/);
+  assert.doesNotMatch(entry, /_pi\./, "factory must not touch the pi API");
+  assert.doesNotMatch(entry, /pi\.(on|events|register\w*|send\w*|ui)\b/, "must not publish or register");
+});
