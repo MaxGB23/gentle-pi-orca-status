@@ -428,3 +428,13 @@ of resting at "inactivo". Traced to the host, not to this package: `idle` is pub
 `done` — and the "Completado - gentle-sh…" text is the host's own message (`getSessionName()`), restored
 by guard 3. No defect evidenced; the undocumented part (idle semantics) is now written into
 `docs/state-model.md`.
+
+**L25 (evidence, 2026-12-15):** `clear` has exactly three callers in pi —
+`interactive-mode.js:3794` (process shutdown after `killTrackedDetachedChildren`), `:3884` (Ctrl+Z suspend,
+with `ui.start()` + `programResume?.reportAgain()` on resume) and `:4013` (`handleOpenExternalEditor`).
+None of them is "a turn ended". So a row that vanishes with the pane still open and no external editor
+points either at the session having ended or at Orca dropping the row on its own; the probe transcript
+(`tools/probe-status.mjs`) answers it in one session by showing whether a `clear` was forwarded and when.
+Recorded together with the design observation that a persistent resting row ("Inactivo") is more
+informative than an empty project panel; whether that needs a new rule (publishing `idle` instead of the
+host's `done` when nothing is pending) is an owner decision, not a defect.
