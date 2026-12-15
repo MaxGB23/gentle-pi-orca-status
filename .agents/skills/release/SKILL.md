@@ -63,8 +63,9 @@ publish` does not repeat it.
 4. **Owner approves or rejects under 2FA**, only once the stage reads `staged` — not `validating`. An
    unapproved candidate still occupies the semver slot.
 5. **Verify.** `npm view gentle-pi-orca-status@X.Y.Z version dist.integrity dist.attestations`. There is
-   no `bin` to probe: install a scratch session with `gentle-shell install gentle-pi-orca-status`, or
-   inspect the downloaded tarball.
+   no `bin` to probe: install a scratch session with `gentle-shell install gentle-pi-orca-status`
+   (standalone) or `pi install gentle-pi-orca-status` (Gentle Shell on top of your main pi), or inspect
+   the downloaded tarball.
 6. **GitHub Release, only after approval.** Write `RELEASE_NOTES.md` from `git log <last-tag>..HEAD`
    (Added / Changed / Fixed / Docs), run
    `gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASE_NOTES.md`, then delete the file.

@@ -13,16 +13,20 @@ considering; if it does not, the earlier evidence was worth exactly what it cost
 ## Install
 
 ```bash
-gentle-shell install /m/extensions/gentle-pi-orca-status     # local directory, resolved, not copied
+gentle-shell install /m/extensions/gentle-pi-orca-status     # standalone: local directory, resolved, not copied
 # or, from inside the checkout:
 gentle-shell install .
+
+pi install /m/extensions/gentle-pi-orca-status               # Gentle Shell on top of your main pi
 ```
 
-Not `pi install`: a standalone Gentle Shell installation keeps its own agent home
+The command depends on how Gentle Shell is installed: a standalone installation keeps its own agent home
 (`~/.gentle-shell/agent`) and its own `settings.json`, so a package installed through plain `pi` lands
-in `~/.pi` and this shell never sees it. Then restart the session, or `/reload`. The declaration lives in
-that home's `settings.json`; `pi config` (or `gentle-shell -- config`) shows what is enabled and lets you
-disable it again. Nothing is published, so there is no registry entry and no version to pin.
+in `~/.pi` and this shell never sees it; on top of your main pi, `pi install` is the right command.
+Then restart the session, or `/reload`. The declaration lives in that home's `settings.json`;
+`pi config` (or `gentle-shell -- config`) shows what is enabled and lets you disable it again. The
+published route is `gentle-shell install gentle-pi-orca-status` (or `pi install gentle-pi-orca-status`
+on top of your main pi); a local checkout has no registry entry and no version to pin.
 
 ## RED first, then GREEN
 
