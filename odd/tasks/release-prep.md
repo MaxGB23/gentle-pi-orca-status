@@ -75,10 +75,11 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
 - **T3** — pin the trimmed surface in `test/manifest.test.mjs` with one assertion:
   `assert.deepEqual(pkg.files, ["src"])`. Acceptance: the suite fails when a `docs` entry returns.
   Commit: `0acecd1`.
-- **T7** — the publish task, after the merge (D6): write the release skill for this repo adapted from the
-  two siblings' release skills (exploration in flight), configure the npm trusted publisher for this
-  repository and workflow, then a tag-triggered publish with `id-token: write`; decide `--provenance`
-  there (both siblings avoided it). Extra guards only with an observed failure (S7). Commit: —
+- **T7** — the publish task, after the merge (D6). Done so far: `.agents/skills/release/SKILL.md` and
+  `.github/workflows/release.yml` (staging over OIDC, tag trigger, no `--provenance`, no helper scripts),
+  commit `b38f76b`. Remaining and owner-side: configure the npm trusted publisher for this repository and
+  workflow, claim the package with a first `npm stage publish`, then tag the merged commit. Commit of the
+  skill and workflow: `b38f76b`.
 - **T4** — DROPPED as overengineering (S7): pinning CI runner labels to exact images and SHA-pinning
   actions. No observed failure it prevents.
 - **T5** — README/docs polish at T7: recompute the numbers the README states (today only the test total,
