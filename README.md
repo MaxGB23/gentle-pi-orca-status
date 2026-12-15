@@ -119,8 +119,9 @@ tarball or the README changes. Commits are conventional, one logical change each
 
 ## 🌐 Community
 
-Listed in the [Gentle Hub](https://gentlemanprogramming.com/gentle-hub/), the official community hub
-for Gentle Shell, through the `gentle-shell-package` repository topic.
+Listed in the [pi packages gallery](https://pi.dev/packages/gentle-pi-orca-status) and in the
+[Gentle Hub](https://gentlemanprogramming.com/gentle-hub/), the official community hub for Gentle Shell,
+through the `gentle-shell-package` repository topic.
 
 ## ⚖️ Non-affiliation
 
