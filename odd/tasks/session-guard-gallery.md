@@ -36,9 +36,9 @@ No published deliverable in this feature, so there is no J4 row.
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1 | inline — session identity guard in `src/index.ts`, tests in `test/extension.test.mjs`, docs `docs/state-model.md` edge bullet | — |
-| T2 | S2 | inline — README Community mention of the pi packages gallery, Gentle Hub check, close issue #9, ledger log | — |
-| J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | — |
+| T1 | S1 | inline — session identity guard in `src/index.ts`, tests in `test/extension.test.mjs`, docs `docs/state-model.md` edge bullet | d8239f1 |
+| T2 | S2 | inline — README Community mention of the pi packages gallery, Gentle Hub check, close issue #9, ledger log | 2940989 |
+| J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | 517f481 |
 | J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | — |
 | J3 | — | SINGLE closing audit when T1–T2 are done | — |
 | T3 | S1, S2 | inline — record commits in this document and the ledger, run `npm test`, `npm run typecheck`, `npm run check:sensitive`, `npm pack --dry-run` (README changes; `CONTRIBUTING.md:13`) | — |
@@ -136,3 +136,4 @@ Acceptance for T2:
 - **L3** (evidence, 2026-12-15): explorer report `mxpaofw7-b-rj2o` supplied the code, pi 1.10.0 runtime, test and README facts cited in T1/T2.
 - **L4** (J1 round 1 adjudication, 2026-12-15): 8 questions, 11 rows (A=5, B=6); one row refuted (`dispose` ownership guard), one critical claim reduced to a written limitation (pi reload's new instance boundary), the rest confirmed and corrected in the plan. Verdict files in `.judge/j1-session-guard-gallery/` (gitignored).
 - **L5** (J1 round 2 adjudication, 2026-12-15): 6 questions, 5 rows (A=0, B=5), all confirmed or partial and corrected without a third round: C3 reload-build citations fixed, `readSessionId` try boundary specified, the identity-less-start boundary stated, the guard test scope worded, and the idempotent-disposer citation added. Verdict files in `.judge/j1-session-guard-gallery-r2/` (gitignored). Plan frozen for implementation.
+- **L6** (T1/T2 implementation, 2026-12-15): T1 in commit `d8239f1` (worker `gentle-ai-worker`, `mxpbh071-g-e1bx`): `readSessionId(ctx)` with one try/catch over the `sessionManager` getter and `getSessionId()`, `currentSessionId` overwritten on every `session_start`, `session_shutdown` returning before any side effect when the recorded id differs or is unreadable, and `resetSession()` clearing the record; worker observed RED (4 focused failures) then GREEN (27 focused, 96 full); the parent moved the id clear into `resetSession()` (so a disposed widget or a failed start also clears it) and re-ran `npm test` (96/96), `typecheck`, `check:sensitive` (42 files clean) and `npm pack --dry-run` (8 files, 13.4 kB). T2 in commit `2940989`: README Community links `https://pi.dev/packages/gentle-pi-orca-status`; Gentle Hub snapshot (`/data/gentle-hub.json`, `synced_at 2026-12-12`) predates publication and has no entry yet (discovery eventual, no schedule promised); issue #9 closed with the checklist evidence. README test count 90 → 96.

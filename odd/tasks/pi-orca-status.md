@@ -518,3 +518,20 @@ no failing test (B). 71 tests green, harness 6/6.
   Issue #6 closed after T2; issue #8 is open and closes on the merge of PR #20.
 - Closeout gates run by the parent at `9051125`: `npm test` 90 tests / 90 pass / 0 fail / 0 skipped,
   `npm run typecheck` exit 0, `npm run check:sensitive` -> `check-sensitive: 41 file(s) clean (1 skipped)`.
+
+## 0.2.0 batch — session guard and gallery listing (2026-12-15)
+
+- **Issue #7 — shutdown disarms only its own session** (T1, commit `d8239f1`): `src/index.ts` gains
+  `readSessionId(ctx)` (one try/catch over the `sessionManager` getter and `getSessionId()`),
+  `currentSessionId` overwritten on every `session_start`, and a `session_shutdown` that returns before
+  any side effect when a recorded id differs or is unreadable; `resetSession()` clears the record.
+  Identity-less hosts/tests keep the old unconditional reset (documented boundary; same-id stale
+  shutdown on one instance is indistinguishable through event fields — pi 1.10 reload replaces the
+  extension runner and cache, so the old shutdown reaches the old instance). Tests 90 → 96
+  (`test/extension.test.mjs` cases (ab)–(ag)), `docs/state-model.md` edge bullet.
+- **Issue #9 — marketplace listing** (T2, commit `2940989`): pi.dev listing is automatic via the
+  `pi-package` keyword (page https://pi.dev/packages/gentle-pi-orca-status shows 0.1.0); Gentle Hub
+  snapshot (`/data/gentle-hub.json`, synced_at 2026-12-12) predates publication with no entry yet and
+  discovery is eventual; README Community now links the pi packages gallery; issue #9 closed.
+- Plan and judge record: `odd/tasks/session-guard-gallery.md` (J1 PAIR rounds 1 and 2, `.judge/`
+  records gitignored).
