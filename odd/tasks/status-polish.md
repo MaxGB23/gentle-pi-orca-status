@@ -40,9 +40,9 @@ No published deliverable in this feature, so there is no J4 row.
 | T1 | S1 | inline — rule change in `src/rule.ts`, tests in `test/rule.test.mjs` and `test/extension.test.mjs`, docs `README.md`, `docs/state-model.md`, ledger log | 3a30596 |
 | T2 | S2 | inline — evidence-backed acceptance decision (no source change): ledger log, `docs/architecture.md` note, close issue #6 with the pi source citations | cb49f72 |
 | J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | 39c16b0 |
-| J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | — |
+| J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | 7314c9d |
 | J3 | — | SINGLE closing audit when T1–T2 are done | — |
-| T3 | S1, S2 | inline — record commits in this document, update the ledger and issues #6/#8, run `npm test`, `npm run typecheck`, `npm run check:sensitive` | — |
+| T3 | S1, S2 | inline — record commits in this document, update the ledger and issues #6/#8, run `npm test`, `npm run typecheck`, `npm run check:sensitive` | snapshot: this closeout commit (see `git log -- odd/tasks/status-polish.md`) |
 
 ## Evidence and acceptance
 
