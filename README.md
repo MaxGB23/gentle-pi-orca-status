@@ -7,7 +7,7 @@ waiting for — while background subagents, jobs or CI waits are still pending.*
 
 ![gentle-pi-orca-status: a Gentle Shell window listing agent rows in the four Orca states — working, done, blocked and waiting](https://raw.githubusercontent.com/MaxGB23/gentle-pi-orca-status/main/docs/images/readme-main.jpeg)
 
-## Why this exists
+## 💡 Why this exists
 
 Gentle Shell with Orca painted every pane `done` the moment a turn ended, even when a background
 subagent, a background job or a CI wait was about to resume that session. A `done` row that sometimes
@@ -25,7 +25,7 @@ It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is invo
 real-session harness (`npm run harness`); the npm publication is the remaining step. The
 execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
-## Install
+## 📦 Install
 
 Not published to npm yet. Two routes, both loading `src/index.ts` straight from the `pi` key in
 `package.json`:
@@ -50,7 +50,7 @@ mitigated in code**.
 
 The step-by-step real-pane procedure is in [docs/install-local.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/install-local.md).
 
-## What it changes
+## 🔄 What it changes
 
 | Situation (today) | Row today | Row with this package |
 |---|---|---|
@@ -60,7 +60,7 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 | Turn ends, nothing pending | `done` | `done` (unchanged) |
 | The turn failed | `done` + failure outcome | unchanged (never suppressed) |
 
-## Requirements
+## ✅ Requirements
 
 - **Gentle Shell (`gentle-shell` / `gentle-pi`) >= 5.1.0.** The job registry and the busy channels only
   exist there. The build verified on 2026-12-07 is `5.1.0-main.a71b949fc184`, a locally packed main
@@ -76,7 +76,7 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 - In **plain pi** this package is a deliberate no-op: `pi` core has no job subsystem, so there is
   nothing to roll up. It does not fail, it just does nothing.
 
-## What it does not do
+## 🚫 What it does not do
 
 - It does not add a fifth agent state; Orca validates a closed set of four.
 - It does not set a row state directly: no Orca plugin API method can, and the only writer on the row
@@ -88,7 +88,7 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
   Shell's, not a dependency: this package depends on Gentle Shell's status path and on Orca's OSC 7501
   parsing, and on nothing else.
 
-## Docs
+## 📚 Docs
 
 | Doc | Answers |
 |---|---|
@@ -99,19 +99,19 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 | [docs/decisions.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/decisions.md) | What was rejected, and why. |
 | [docs/claim-audit.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/claim-audit.md) | The 2026-12-07 verification record: every claim, its verdict, and what remains unverifiable. |
 
-## Contributing
+## 🤝 Contributing
 
 Issues and pull requests are welcome — [CONTRIBUTING.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/CONTRIBUTING.md)
 has the flow and the local commands: open an issue first for anything that changes behaviour, then
 `npm ci`, `npm run typecheck`, `npm test`, and `npm pack --dry-run` when the tarball or the README
 changes. Commits are conventional, one logical change each.
 
-## Community
+## 🌐 Community
 
 Listed in the [Gentle Hub](https://gentlemanprogramming.com/gentle-hub/), the official community hub
 for Gentle Shell, through the `gentle-shell-package` repository topic.
 
-## Non-affiliation
+## ⚖️ Non-affiliation
 
 Not affiliated with Stably (Orca) or with Gentle Programming (gentle-shell, gentle-pi). It relies
 on Orca's public OSC 7501 parsing and on internal event channels of gentle-pi, which may change
