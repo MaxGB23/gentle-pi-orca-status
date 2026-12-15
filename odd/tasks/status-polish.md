@@ -37,9 +37,9 @@ No published deliverable in this feature, so there is no J4 row.
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1 | inline — rule change in `src/rule.ts`, tests in `test/rule.test.mjs` and `test/extension.test.mjs`, docs `README.md`, `docs/state-model.md`, ledger log | — |
-| T2 | S2 | inline — evidence-backed acceptance decision (no source change): ledger log, `docs/architecture.md` note, close issue #6 with the pi source citations | — |
-| J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | — |
+| T1 | S1 | inline — rule change in `src/rule.ts`, tests in `test/rule.test.mjs` and `test/extension.test.mjs`, docs `README.md`, `docs/state-model.md`, ledger log | 3a30596 |
+| T2 | S2 | inline — evidence-backed acceptance decision (no source change): ledger log, `docs/architecture.md` note, close issue #6 with the pi source citations | cb49f72 |
+| J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | 39c16b0 |
 | J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | — |
 | J3 | — | SINGLE closing audit when T1–T2 are done | — |
 | T3 | S1, S2 | inline — record commits in this document, update the ledger and issues #6/#8, run `npm test`, `npm run typecheck`, `npm run check:sensitive` | — |
@@ -126,3 +126,4 @@ Acceptance for T2 (revised after J1 round 1):
 - **L3** (evidence, 2026-12-15): explorer report `mxp8rp2p-2-ltpi` mapped the pipeline facts and pi sources now cited in T1/T2; it found no `S14` occurrence in the tree.
 - **L4** (J1 round 1 adjudication, 2026-12-15): 10 rows across 8 questions; four cross-judge duplicate pairs (JD-A-002/JD-B-001, JD-A-003/JD-B-003, JD-A-004/JD-B-002, JD-A-006/JD-B-004), six distinct findings; the guard-1 part of JD-A-002/JD-B-001 was judged partial, the rest confirmed. T2 rewritten from a `belowEditor` placement change to an evidence-backed acceptance because pi's above-editor container adds the blank row even when empty; T1 acceptance now lists `test/rule.test.mjs:83-92` and restates guard 1; citation ranges and two self-referential sweeps corrected. Verdict files were written to `.judge/j1-status-polish/` (gitignored) after both judges returned.
 - **L5** (J1 round 2 adjudication, 2026-12-15): 6 questions, 3 rows (A=3, B=0), all confirmed: C10 and C6 self-matching sweep wording and L4 duplicate count corrected directly under the two-round cap. Verdict files in `.judge/j1-status-polish-r2/` (gitignored). Plan froze for implementation at the round-2-corrected commit.
+- **L6** (T1/T2 implementation, 2026-12-15): T1 in commit `3a30596` (worker `gentle-ai-worker`, `mxp9o8e1-7-cl6q`): `isTerminal` → `isReplaceable` (`done`/`idle`/`working`) in `src/rule.ts`; RED 7 failing cases first, then GREEN; suite 83 → 90 tests, `npm run typecheck` clean, `npm run check:sensitive` 41 files clean. T2 in commit `cb49f72`: evidence-backed acceptance of pi's default above-editor spacer in `docs/architecture.md`; issue #6 closed with the pi citations.

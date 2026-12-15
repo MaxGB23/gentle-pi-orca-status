@@ -491,3 +491,20 @@ a blank line above the editor (B); a throwing getter still escapes the reducers,
 callers — "nothing throws" in the rollup header is about our own shapes (A); `session_shutdown` is
 session-blind if a host ever delivers shutdown after a newer start (A); timer-clear and coalescing have
 no failing test (B). 71 tests green, harness 6/6.
+
+## 0.2.0 batch — working counts and the blank line (2026-12-15)
+
+- **S14 / issue #8 — counts in the `working` message** (T1, commit `3a30596`): `src/rule.ts` replaces
+  `isTerminal` with `isReplaceable` (`done`/`idle`/`working`). A host `working` with pending work now
+  publishes `working` + `describeRollup` counts instead of the session name; drain restores the host's
+  own last status; `blocked`/`error`/`clear` still pass through and clear provenance; `reconcile`
+  corrects a late raise from a `working` `lastHost`. Tests 83 → 90 (`test/rule.test.mjs`,
+  `test/extension.test.mjs` case (aa)), README mid-turn row, `docs/state-model.md` updated.
+- **Issue #6 — blank line above the editor** (T2, commit `cb49f72`): accepted, not a defect of the
+  extension. pi 1.10.0 `interactive-mode.js` renders the above-editor container with
+  `spacerWhenEmpty=true, leadingSpacer=true` (`:2122`) and adds `new Spacer(1)` when it is empty
+  (`:2128-2131`); `init` calls `renderWidgets()` with that default spacer (`:779`). The widget renders
+  no lines, so the row count is one with or without it; `belowEditor` would not change that because the
+  empty above container still adds its spacer. No code change; closed with the citations.
+- Plan and judge record: `odd/tasks/status-polish.md` (J1 PAIR round 1 and round 2 adjudicated; `.judge/`
+  working records gitignored).
