@@ -1,4 +1,4 @@
-import type { ExtensionAPI, ExtensionFactory } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import type { ProgramStatus } from "@earendil-works/pi-tui";
 import { installSeam } from "./seam.ts";
 import { createBusyRule } from "./rule.ts";
@@ -29,6 +29,21 @@ export interface OrcaStatusExtensionOptions {
 	env?: NodeJS.ProcessEnv;
 	/** Sink for the one diagnostic line this package may write. Defaults to stderr. */
 	log?: (line: string) => void;
+}
+
+/**
+ * Read the session id a lifecycle context exposes, or `undefined` when the host
+ * has none or the context cannot be read. pi's `sessionManager` getter asserts
+ * the runner is active, so the whole access lives in one try/catch: a lifecycle
+ * handler must never throw into the host (S8).
+ */
+function readSessionId(ctx: ExtensionContext): string | undefined {
+	try {
+		const id = ctx.sessionManager.getSessionId();
+		return typeof id === "string" && id.length > 0 ? id : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 /**
@@ -70,6 +85,7 @@ export function createOrcaStatusExtension(
 		let detach: (() => void) | undefined;
 		let disposeSeam: (() => void) | undefined;
 		let revertTimer: ReturnType<typeof setTimeout> | undefined;
+		let currentSessionId: string | undefined;
 
 		const rule = createBusyRule({
 			rollup: () => rollup,
@@ -122,6 +138,9 @@ export function createOrcaStatusExtension(
 			disposeSeam = undefined;
 			publisher = undefined;
 			rollup = EMPTY_ROLLUP;
+			// The recorded session id dies with the session state: an accepted shutdown
+			// or a widget dispose must not leave an id behind for the next comparison.
+			currentSessionId = undefined;
 			// Provenance dies with the session: the next one never published the
 			// status a revert would be replacing (J2, both judges).
 			rule.reset();
@@ -151,6 +170,8 @@ export function createOrcaStatusExtension(
 			// handler touches is somebody else's object.
 			try {
 				resetSession();
+				// Always overwrite: a start with no readable id clears an older record.
+				currentSessionId = readSessionId(ctx);
 
 				// `pi.events` is not guaranteed; a host without it still gets the seam,
 				// it simply never learns about background work.
@@ -199,6 +220,12 @@ export function createOrcaStatusExtension(
 		});
 
 		pi.on("session_shutdown", (_event, ctx) => {
+			if (currentSessionId !== undefined) {
+				// Read before any other ctx access: with a recorded id an unreadable or
+				// different shutdown id is ignored so a newer session keeps its wrapper.
+				const shutdownId = readSessionId(ctx);
+				if (shutdownId === undefined || shutdownId !== currentSessionId) return;
+			}
 			const hadSeam = disposeSeam !== undefined;
 			resetSession();
 			try {

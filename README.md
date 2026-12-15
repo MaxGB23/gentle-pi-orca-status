@@ -22,7 +22,7 @@ phone through Orca Relay, what you see is the corrected status.
 It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
 
 **Status: published.** `0.1.0` is on npm (`npm view gentle-pi-orca-status`). The code lives in
-`src/` with its 90 tests and a real-session harness (`npm run harness`). The execution ledger is
+`src/` with its 96 tests and a real-session harness (`npm run harness`). The execution ledger is
 `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
 ## 📦 Install
@@ -119,8 +119,9 @@ tarball or the README changes. Commits are conventional, one logical change each
 
 ## 🌐 Community
 
-Listed in the [Gentle Hub](https://gentlemanprogramming.com/gentle-hub/), the official community hub
-for Gentle Shell, through the `gentle-shell-package` repository topic.
+Listed in the [pi packages gallery](https://pi.dev/packages/gentle-pi-orca-status) and in the
+[Gentle Hub](https://gentlemanprogramming.com/gentle-hub/), the official community hub for Gentle Shell,
+through the `gentle-shell-package` repository topic.
 
 ## ⚖️ Non-affiliation
 
