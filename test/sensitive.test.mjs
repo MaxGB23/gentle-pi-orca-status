@@ -21,6 +21,11 @@ test("S: a machine-local Windows or POSIX home path is a finding", () => {
   assert.deepEqual(scanText("a.txt", mac).map((f) => f.rule), ["posix-home"]);
 });
 
+test("S: a lowercase route segment named users is not a home path", () => {
+  const route = "see " + "/" + "users/" + "alice/profile";
+  assert.deepEqual(scanText("a.txt", route), []);
+});
+
 test("S: placeholders are not findings", () => {
   for (const text of [
     "C:" + bs + "Users" + bs + "<user>" + bs + "x",

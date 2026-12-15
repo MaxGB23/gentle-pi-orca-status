@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 // A placeholder such as <user>, $USER, %USERNAME% or ... is not a leak; a concrete name after /Users/ is.
 const TEXT_RULES = [
   { name: "windows-home", regex: /[A-Za-z]:[\\/]+Users[\\/]+(?!<|\$|%|\.)[^\s\\/"'`]+/i },
-  { name: "posix-home", regex: /(?:\/home\/|\/Users\/)(?!<|\$|%|\.)[A-Za-z0-9._-]+/i },
+  { name: "posix-home", regex: /(?:\/home\/|\/Users\/)(?!<|\$|%|\.)[A-Za-z0-9._-]+/ },
   { name: "github-token", regex: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/ },
   { name: "npm-token", regex: /\bnpm_[A-Za-z0-9]{36,}\b/ },
   { name: "aws-access-key", regex: /\bAKIA[0-9A-Z]{16}\b/ },
