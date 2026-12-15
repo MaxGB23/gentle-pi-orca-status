@@ -91,7 +91,9 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
 - **T6** — decided Option B (owner, L5): a minimal `CONTRIBUTING.md` — issue first for behaviour changes,
   the local commands, conventional commits in one logical change, a scope note, and no DCO, CLA or
   labels. Everything else from the siblings is dropped (S6, S7). Commit: `6a0df25`.
-- **T8** — deferred to the backlog session (obs 1942). Commit: —
+- **T8** — DROPPED (owner, L7): no upstream issue is filed. gentle-pi is the shell and keeps its own
+  scope; Orca is a niche its users do not ask for, and extensions are the extension point.
+  `odd/issue-draft.md` is removed. Commit: —
 
 ## Adjudication — round `r1-release-prep`
 
@@ -180,3 +182,12 @@ rounds); they are listed here so a later reader knows what no judge saw.
   aporta, nos limita solo en readme. Sobre el E1, no me queda claro, delega un subagente a que nos de una
   segunda opinion".
 - **L6** — verbatim, 2026-12-15: "funki insano para la opinion final".
+- **L7** — verbatim, 2026-12-15: "iremos con release entonces, y los pendientes los lanzaremos como otra
+  release extra, para que salga el lote entero, una release es ceremonia, no iremos de patch en patch y
+  minor. Ahora hay algo que te quiero contar, no queremos que gentle-pi de soporte a cosas de orca, es un
+  repo dedicado a lo suyo, no van a implementar algo que solo usa una pequeña minoria de usuarios, ellos
+  suelen preferir terminales mas que desktop, por eso usan herdr y otras. Por eso no lo veo viable,
+  gentle-pi es una herramienta, el resto es extensible con extensiones del market. Dime qué opinas antes
+  de arrancar con un release, requiero opinion".
+- **L8** — verbatim, 2026-12-15: "dale, retiramos toda promesa de issue upstream, y preparas todo para el
+  release, me dices cuando me toque hacer el login".

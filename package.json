@@ -8,8 +8,11 @@
   "keywords": [
     "pi-package",
     "pi-extension",
+    "gentle-shell",
+    "gentle-shell-package",
+    "gentle-shell-extension",
     "orca",
-    "gentle-shell"
+    "orca-status"
   ],
   "files": [
     "src"

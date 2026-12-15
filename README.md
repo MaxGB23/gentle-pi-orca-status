@@ -1,21 +1,31 @@
-# gentle-pi-orca-status
+# 👻 gentle-pi-orca-status
+
+**Accurate Orca status rows for gentle-shell sessions: a pane stays `working` — and says what it is
+waiting for — while background subagents, jobs or CI waits are still pending.**
 
 ![gentle-pi-orca-status: a gentle-shell window listing agent rows in the four Orca states — working, done, blocked and waiting](https://raw.githubusercontent.com/MaxGB23/gentle-pi-orca-status/main/docs/images/readme-main.jpeg)
 
-Orca keeps painting a gentle-shell pane as `done` at the moment the turn ends, even when a
-background subagent, a background job or a CI wait is going to resume that session. This package
-corrects the row: it keeps a session non-terminal while real work is pending, and it names the
-counts.
+## Why this exists
+
+gentle-shell with Orca painted every pane `done` the moment a turn ended, even when a background
+subagent, a background job or a CI wait was about to resume that session. A `done` row that sometimes
+means "maybe done" is tolerable with one session. With several running in parallel it is how you lose
+the thread: you cannot tell which pane still has work coming and which one is genuinely finished.
+
+This package fixes the row. It keeps the session non-terminal while real work is pending and names the
+counts, so the row answers the question you actually have: *is this session still working?* And since
+Orca itself renders the corrected row, so does the remote view — when you check your sessions from a
+phone through Orca Relay, what you see is the corrected status.
 
 It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
 
-**Status: implemented, not yet published.** The code lives in `src/` with its 71 tests and a
-real-session harness (`npm run harness`); T7 (publish) and T8 (the upstream issue) remain. The
+**Status: implemented, not yet published.** The code lives in `src/` with its 72 tests and a
+real-session harness (`npm run harness`); the npm publication is the remaining step. The
 execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
 ## Install
 
-Not published to npm. Two routes, both loading `src/index.ts` straight from the `pi` key in
+Not published to npm yet. Two routes, both loading `src/index.ts` straight from the `pi` key in
 `package.json`:
 
 - **From the repository**: `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status` (public).
@@ -37,7 +47,7 @@ recorded in the ledger (`odd/tasks/pi-orca-status.md`) and is **not mitigated in
 
 The step-by-step real-pane procedure is in [docs/install-local.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/install-local.md).
 
-## The change in one table
+## What it changes
 
 | Situation (today) | Row today | Row with this package |
 |---|---|---|
@@ -85,6 +95,18 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 | [docs/references.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/references.md) | Every version-bound claim, with path and line. |
 | [docs/decisions.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/decisions.md) | What was rejected, and why. |
 | [docs/claim-audit.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/claim-audit.md) | The 2026-12-07 verification record: every claim, its verdict, and what remains unverifiable. |
+
+## Contributing
+
+Issues and pull requests are welcome — [CONTRIBUTING.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/CONTRIBUTING.md)
+has the flow and the local commands: open an issue first for anything that changes behaviour, then
+`npm ci`, `npm run typecheck`, `npm test`, and `npm pack --dry-run` when the tarball or the README
+changes. Commits are conventional, one logical change each.
+
+## Community
+
+Listed in the [Gentle Hub](https://gentlemanprogramming.com/gentle-hub/), the official community hub
+for Gentle Shell, through the `gentle-shell-package` repository topic.
 
 ## Non-affiliation
 
