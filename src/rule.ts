@@ -45,17 +45,18 @@ export interface BusyRule {
 }
 
 /**
- * The states the settle rule may replace: `done` and `idle`, and nothing else.
+ * The states the settle rule may replace: `done`, `idle` and `working`.
  *
  * This whitelist is where two clauses live. The `blocked > working > idle`
  * precedence holds because `blocked` is never replaced. Guard 2 of S7b — never
  * revert a genuine `error` — holds because an `error` is never stored as the
- * replaced status in the first place, so there is nothing to revert. Writing
- * either as an `if` further down would be an unreachable branch pretending to be
- * a check.
+ * replaced status in the first place, so there is nothing to revert. `clear`
+ * bypasses the decider entirely in the seam. `working` is replaceable because a
+ * host `working` with work pending carries the session name instead of the
+ * counts (S1); its state is unchanged and only the message is replaced.
  */
-function isTerminal(state: ProgramStatus["state"]): boolean {
-	return state === "done" || state === "idle";
+function isReplaceable(state: ProgramStatus["state"]): boolean {
+	return state === "done" || state === "idle" || state === "working";
 }
 
 export function createBusyRule(options: BusyRuleOptions): BusyRule {
@@ -81,7 +82,7 @@ export function createBusyRule(options: BusyRuleOptions): BusyRule {
 			if (publishingCorrection) return undefined;
 			lastHost = { ...status };
 			const rollup = options.rollup();
-			if (!isTerminal(status.state) || !hasPendingWork(rollup)) {
+			if (!isReplaceable(status.state) || !hasPendingWork(rollup)) {
 				// A host status landed that we are not correcting, so the host is the
 				// author of what is published now. Guard 1 lives in this line: value
 				// equality never enters the comparison.
@@ -95,10 +96,11 @@ export function createBusyRule(options: BusyRuleOptions): BusyRule {
 		reconcile(): void {
 			const rollup = options.rollup();
 			if (hasPendingWork(rollup)) {
-				// A raise that arrived after the host's settle — a late event, or a
-				// producer that splits the relabel pair across ticks — left the row
-				// terminal. Correct it now rather than waiting for the next publish.
-				if (!replaced && lastHost && isTerminal(lastHost.state)) {
+				// A raise that arrived after the host published — a late event, or a
+				// producer that splits the relabel pair across ticks — left the last
+				// host status without the counts (terminal, or `working` with the
+				// session name). Correct it now rather than waiting for the next publish.
+				if (!replaced && lastHost && isReplaceable(lastHost.state)) {
 					const host = { ...lastHost };
 					publishingCorrection = true;
 					try {

@@ -1,15 +1,15 @@
 # State model
 
-**The rule in one sentence:** the extension never invents a state; it only corrects the transition
-to a terminal one when work is still pending.
+**The rule in one sentence:** the extension never invents a state; it only replaces the message on a
+`working` status (or corrects a terminal one to `working`) when work is still pending.
 
 Orca's row accepts four states — `working`, `blocked`, `waiting`, `done` — and validates that set in
 more than one place. Orca also carries two *other* enumerations that this model deliberately never
 publishes: the OSC wire states pi writes (`idle`, `working`, `done`, `blocked`, `error`, plus `clear`
 as a control) and the subagent snapshot states (`working`, `blocked`, `waiting`, `idle`,
-`unverifiable`). Four is the row; five is the wire. At settle the extension publishes only `working` and
-leaves everything else as the host reported it; on the revert (S7b) it republishes the terminal state the
-host last offered, never one it invented. Nothing here needs a fifth state.
+`unverifiable`). Four is the row; five is the wire. While work is pending the extension publishes only
+`working` and leaves everything else as the host reported it; on the revert (S7b) it republishes the
+status the host last offered, never one it invented. Nothing here needs a fifth state.
 
 ## Inputs
 
@@ -27,13 +27,13 @@ Precedence: `blocked` > `working` > `idle`/`done`.
 
 | Host state offered | Busy rollup | Published |
 |---|---|---|
-| anything but `done`/`idle` | any | unchanged |
 | `blocked` | any | unchanged (blocked wins) |
 | `error` | any | unchanged (never suppressed) |
 | `clear` | any | unchanged |
+| `working` | nothing pending | unchanged |
+| `working` | subagents and/or jobs pending | `working` + `msg` with counts |
 | `done` or `idle` | nothing pending | unchanged |
 | `done` or `idle` | subagents and/or jobs pending | `working` + `msg` with counts |
-| `done` or `idle` | — | `working` + `msg` naming the queue |
 
 ## State diagram
 
@@ -73,8 +73,9 @@ forwarded.
 - [ ] In a child process (`GENTLE_PI_AGENTS_CHILD=1`) the extension does nothing: the child has no
       terminal and no row.
 - [ ] Repeating the same corrected state is idempotent and costs nothing.
-- [ ] `done` and `idle` are the only host states the extension may replace; `error`, `blocked` and
-      `clear` pass through untouched. (Guard 2 of the revert rule holds by construction: an `error` is
+- [ ] `done`, `idle` and `working` are the host states the extension may replace; a `working` status
+      with nothing pending still passes through untouched, and `error`, `blocked` and `clear` pass
+      through untouched in every case. (Guard 2 of the revert rule holds by construction: an `error` is
       never stored as the replaced state, so there is nothing to revert.)
 - [ ] A correction published before the terminal answers the probe is dropped, not queued: the
       emission gate lives in pi-tui (`terminal.js:97,212-214`). At session start the first settle can
@@ -89,7 +90,10 @@ Reading `dist/modes/interactive/program-status-reporter.js` and `pi-tui/dist/ter
 - `working` while a run is active, `done` after a successful settle, `error` on a failed message,
   `blocked` while a dialog is open (`kind: permission|question|auth`).
 - `working` and `done` carry `message: getSessionName()` — the message is the **session name**, which is
-  why Orca shows "Completado - <session name>" once this extension has reverted.
+  why Orca shows "Completado - <session name>" once this extension has reverted. While work is pending
+  the extension replaces that message on `working` (as well as correcting a terminal state to
+  `working`), so the counts stay visible mid-turn; when the work drains, the host's own last status
+  (`working` or terminal) is republished and the session name returns.
 - `idle` is published only in two cases: `reset()` ("forget the previous session's run, for example after
   switching sessions") and an **aborted** settle. A normal completed turn rests at `done`, not `idle`.
 - `clear` is written by `Terminal.stop()`, i.e. when the pi process exits or is suspended. That — not a

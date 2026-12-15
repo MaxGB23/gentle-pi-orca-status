@@ -49,9 +49,22 @@ test("a terminal state with nothing pending passes through untouched", () => {
   assert.equal(rule.decide(hostStatus("done")), undefined);
 });
 
-test("non-terminal states are never corrected, error included", () => {
+test("a host working state with pending work is corrected to working with counts", () => {
   const { rule } = harness();
-  for (const state of ["working", "blocked", "error", "clear"]) {
+  const outgoing = rule.decide(hostStatus("working"));
+  assert.equal(outgoing.state, "working", "no new state: the state is unchanged");
+  assert.equal(outgoing.message, "2 subagents, 1 job");
+  assert.equal(outgoing.app, "gentle-shell", "identity comes from the host, never from the rule");
+});
+
+test("a host working state with nothing pending passes through untouched", () => {
+  const { rule } = harness(EMPTY_ROLLUP);
+  assert.equal(rule.decide(hostStatus("working")), undefined);
+});
+
+test("blocked, error and clear are never corrected, even with pending work", () => {
+  const { rule } = harness();
+  for (const state of ["blocked", "error", "clear"]) {
     assert.equal(rule.decide(hostStatus(state)), undefined, `${state} must pass through`);
   }
 });
@@ -80,7 +93,7 @@ test("when the rollup empties, the last honest terminal state is republished", (
   assert.equal(published[0].app, "gentle-shell", "guard 3: identity survives the revert");
 });
 
-test("guard 1: a newer host status clears the provenance, even an identical one", () => {
+test("guard 1: a host echo identical to the correction becomes the stored provenance", () => {
   const { rule, published, setRollup } = harness();
   const corrected = rule.decide(hostStatus("done"));
   // The host publishes the very same payload we would have published ourselves;
@@ -88,16 +101,67 @@ test("guard 1: a newer host status clears the provenance, even an identical one"
   rule.decide({ ...corrected });
   setRollup(EMPTY_ROLLUP);
   rule.reconcile();
-  assert.equal(published.length, 0, "a host status that simply looks like ours still wins");
+  assert.equal(published.length, 1, "the host's own payload is republished on drain");
+  assert.equal(published[0].state, "working");
+  assert.equal(published[0].message, "2 subagents, 1 job");
+  assert.equal(published[0].app, "gentle-shell");
 });
 
-test("guard 1: a host working state after our correction also clears it", () => {
+test("guard 1: a blocked host status after a correction clears the provenance", () => {
+  const { rule, published, setRollup } = harness();
+  rule.decide(hostStatus("done"));
+  assert.equal(rule.decide(hostStatus("blocked")), undefined);
+  setRollup(EMPTY_ROLLUP);
+  rule.reconcile();
+  assert.equal(published.length, 0, "blocked is the host's truth, so nothing is reverted");
+});
+
+test("guard 1: a newer host working state replaces the stored provenance", () => {
   const { rule, published, setRollup } = harness();
   rule.decide(hostStatus("done"));
   rule.decide(hostStatus("working"));
   setRollup(EMPTY_ROLLUP);
   rule.reconcile();
-  assert.equal(published.length, 0);
+  assert.equal(published.length, 1, "the newer host working status is republished on drain");
+  assert.equal(published[0].state, "working");
+  assert.equal(published[0].message, "host says working", "never the earlier done");
+  assert.equal(published[0].app, "gentle-shell");
+});
+
+test("a late raise with a working lastHost publishes the correction", () => {
+  const { rule, published, setRollup } = harness(EMPTY_ROLLUP);
+  assert.equal(rule.decide(hostStatus("working")), undefined, "nothing is pending yet");
+  setRollup(busy);
+  rule.reconcile();
+  assert.equal(published.length, 1);
+  assert.equal(published[0].state, "working");
+  assert.equal(published[0].message, "2 subagents, 1 job");
+  assert.equal(published[0].app, "gentle-shell");
+});
+
+test("draining restores the host's working message", () => {
+  const { rule, published, setRollup } = harness();
+  const outgoing = rule.decide(hostStatus("working"));
+  assert.equal(outgoing.message, "2 subagents, 1 job");
+  setRollup(EMPTY_ROLLUP);
+  rule.reconcile();
+  assert.equal(published.length, 1);
+  assert.equal(published[0].state, "working");
+  assert.equal(published[0].message, "host says working");
+});
+
+test("takeReplaced returns the replaced working status", () => {
+  const { rule, published, setRollup } = harness();
+  rule.decide(hostStatus("working"));
+  const replaced = rule.takeReplaced();
+  assert.deepEqual(replaced, {
+    app: "gentle-shell",
+    state: "working",
+    message: "host says working",
+  });
+  setRollup(EMPTY_ROLLUP);
+  rule.reconcile();
+  assert.equal(published.length, 0, "takeReplaced clears the provenance");
 });
 
 test("guard 2: a genuine error is never corrected and never reverted", () => {

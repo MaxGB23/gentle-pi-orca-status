@@ -421,3 +421,27 @@ test("(z) a shutdown before any start does nothing and does not throw", () => {
   assert.doesNotThrow(() => shutdown(pi, ctx));
   assert.equal(calls.length, 0);
 });
+
+// T1 / S1: counts stay in the working message while work is pending, host
+// working payload restored on drain.
+test("(aa) a host working published mid-turn carries the counts and restores the host message on drain", async () => {
+  const pi = makePi();
+  const { terminal, calls } = makeTerminal();
+  const { ctx } = makeCtx({ terminal });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  pi.events.emit("herdr:busy", { active: true, label: "2 subagents running" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "working", message: "orchestrator" });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(
+    { app: calls[0].app, state: calls[0].state, message: calls[0].message },
+    { app: "gentle-shell", state: "working", message: "2 subagents" },
+  );
+  pi.events.emit("herdr:busy", { active: false });
+  await tick();
+  assert.equal(calls.length, 2, "the drain must republish the host working status once");
+  assert.deepEqual(
+    { app: calls[1].app, state: calls[1].state, message: calls[1].message },
+    { app: "gentle-shell", state: "working", message: "orchestrator" },
+  );
+});
