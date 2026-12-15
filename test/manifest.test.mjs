@@ -28,6 +28,11 @@ test("S9: host package is a star peer and there is no dependencies object", () =
   assert.equal(pkg.dependencies, undefined);
 });
 
+test("S2: the tarball ships src only", () => {
+  // npm always adds README.md, LICENSE and package.json; docs/ and the images stay in the repo.
+  assert.deepEqual(pkg.files, ["src"]);
+});
+
 test("S4b: description names gentle-pi and its floor is a peer", () => {
   assert.match(pkg.description, /gentle-pi/);
   assert.equal(pkg.peerDependencies["gentle-pi"], ">=5.1.0");
