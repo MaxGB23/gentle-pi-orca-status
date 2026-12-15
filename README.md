@@ -22,22 +22,31 @@ phone through Orca Relay, what you see is the corrected status.
 It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
 
 **Status: published.** `0.1.0` is on npm (`npm view gentle-pi-orca-status`). The code lives in
-`src/` with its 72 tests and a real-session harness (`npm run harness`). The execution ledger is
+`src/` with its 79 tests and a real-session harness (`npm run harness`). The execution ledger is
 `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
 ## 📦 Install
 
+The command depends on how Gentle Shell is installed:
+
 ```bash
+# Standalone Gentle Shell: its own agent home (~/.gentle-shell/agent)
 gentle-shell install gentle-pi-orca-status
+
+# Gentle Shell on top of your main pi: pi's agent home (~/.pi)
+pi install gentle-pi-orca-status
 ```
 
-Or from the repository — `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status` — or from a
-local checkout: `gentle-shell install /path/to/gentle-pi-orca-status`, where the directory is loaded from
-its resolved path without copying it, so an edit there is live after `/reload`.
+- **Standalone Gentle Shell** has its own agent home (`~/.gentle-shell/agent`) and its own
+  `settings.json`, so a package installed with `pi install` lands in `~/.pi` and is never seen there.
+  Use `gentle-shell install`.
+- **Gentle Shell on top of your main pi** shares pi's agent home (`~/.pi`). Use `pi install`.
 
-`gentle-shell` is the command, not `pi`: a standalone Gentle Shell installation has its own agent home
-(`~/.gentle-shell/agent`) and its own `settings.json`, so a package installed with `pi install` lands in
-`~/.pi` and is never seen there. `pi install <path>` is the right form only for a plain pi installation.
+Or from the repository — `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status`, or
+`pi install git:github.com/MaxGB23/gentle-pi-orca-status` on top of your main pi — or from a local
+checkout: `gentle-shell install /path/to/gentle-pi-orca-status` (or the same with `pi install`), where
+the directory is loaded from its resolved path without copying it, so an edit there is live after
+`/reload`.
 
 Then restart the session (or `/reload`) so `session_start` runs. The extension installs its wrapper from
 a `ui.setWidget` factory, because `session_start` hands no terminal and no other lifecycle event does.
