@@ -119,6 +119,23 @@ Acceptance for T2 (revised after J1 round 1):
 - Mapping `Qk` → rows: Q1 → no row; Q2 → no row; Q3 → no row; Q4 → no row; Q5 → JD-A-002; Q6 → JD-A-001, JD-A-003. No deferred rows; no extras.
 - These round-2 corrections are applied without a third judged round (funky-judge-protocol rule 6 cap of two rounds per artifact); each is a wording/record fix with no new premise.
 
+## Adjudication — J2 round 1
+
+- Round: `j2-status-polish` · checkpoint J2 · mode `PAIR` · purpose `refute` · artifact `notes/pr-status-polish.md` (untracked working file, `commit: none`), sha256 `dab0afd2880d4643c1301b9c551fcc4ad255e787b4a1a0d275f60f212d43416f` (`sha256sum notes/pr-status-polish.md`), describing range `21aac3e..67774bc`.
+- Judges: A `opencode-go/deepseek-v4.1-flash` (`jd-judge-a`), B `opencode-go/muse-spark-1.3-contributor` (`jd-judge-b`). `questions_asked: 10`; `rows_returned: A=1, B=4`.
+- `verify`: decision `met`; result — parent ran before the launch: `npm test` (90 tests, 90 pass, 0 fail, 0 skipped), `npm run typecheck` (exit 0), `npm run check:sensitive` (`check-sensitive: 41 file(s) clean (1 skipped)`). These are parent-run gates, not judge certifications.
+
+| Row | Verdict | Severity | Decided by |
+|---|---|---|---|
+| JD-B-001 | confirmed | WARNING | "state and identity are unchanged" was false as written; the body now scopes the unchanged state to the `working` input and keeps the terminal → `working` correction as before. |
+| JD-B-002 | confirmed | WARNING | The two inverted guard-1 expectations (`published.length` 0 → 1 for the host echo and a newer host `working`) are now stated in the body. |
+| JD-B-003 | confirmed | SUGGESTION | `reconcile` on a `working` `lastHost` is a new publish path; the stale `src/rule.ts` comment was corrected in code (`4e8a847`) and the body states the new path. |
+| JD-B-004 | confirmed | SUGGESTION | `Closes #8` now reads "on merge"; the J2/J3 commit cells are filled in this record. |
+| JD-A-001 | confirmed | SUGGESTION | The T1 docs line now names the `docs/architecture.md` Decider row that T1 changed. |
+
+- Mapping `Qk` → rows: Q1 → no row; Q2 → JD-B-004; Q3 → JD-B-003; Q4 → JD-B-001; Q5 → no row; Q6 → no row; Q7 → no row; Q8 → no row; Q9 → no row; Q10 → JD-B-002, JD-B-003, JD-B-004. No deferred rows; no extras.
+- Corrections applied without a second judged round on this prose artifact (no new premise introduced).
+
 ## Log
 
 - **L1** (user, verbatim): "dale, arranca con esos, pero apoyate de funky judge, para revisar el plan antes de implementar y atacar afirmaciones falsas, ademas de subagentes verify cuando sea necesario y rdd, esto es nativo de odd, los jueces son adiciones mias"
@@ -127,3 +144,4 @@ Acceptance for T2 (revised after J1 round 1):
 - **L4** (J1 round 1 adjudication, 2026-12-15): 10 rows across 8 questions; four cross-judge duplicate pairs (JD-A-002/JD-B-001, JD-A-003/JD-B-003, JD-A-004/JD-B-002, JD-A-006/JD-B-004), six distinct findings; the guard-1 part of JD-A-002/JD-B-001 was judged partial, the rest confirmed. T2 rewritten from a `belowEditor` placement change to an evidence-backed acceptance because pi's above-editor container adds the blank row even when empty; T1 acceptance now lists `test/rule.test.mjs:83-92` and restates guard 1; citation ranges and two self-referential sweeps corrected. Verdict files were written to `.judge/j1-status-polish/` (gitignored) after both judges returned.
 - **L5** (J1 round 2 adjudication, 2026-12-15): 6 questions, 3 rows (A=3, B=0), all confirmed: C10 and C6 self-matching sweep wording and L4 duplicate count corrected directly under the two-round cap. Verdict files in `.judge/j1-status-polish-r2/` (gitignored). Plan froze for implementation at the round-2-corrected commit.
 - **L6** (T1/T2 implementation, 2026-12-15): T1 in commit `3a30596` (worker `gentle-ai-worker`, `mxp9o8e1-7-cl6q`): `isTerminal` → `isReplaceable` (`done`/`idle`/`working`) in `src/rule.ts`; RED 7 failing cases first, then GREEN; suite 83 → 90 tests, `npm run typecheck` clean, `npm run check:sensitive` 41 files clean. T2 in commit `cb49f72`: evidence-backed acceptance of pi's default above-editor spacer in `docs/architecture.md`; issue #6 closed with the pi citations.
+- **L7** (J2 round 1 adjudication, 2026-12-15): 10 questions, 5 rows (A=1, B=4), all confirmed and corrected: body scope of "unchanged" fixed, inverted guard-1 expectations and the new reconcile publish path stated, `docs/architecture.md` Decider row named under T1, `Closes #8` marked as closing on merge, and the stale `src/rule.ts` late-raise comment fixed in `4e8a847`. Verdict files in `.judge/j2-status-polish/` (gitignored).

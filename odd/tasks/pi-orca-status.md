@@ -508,3 +508,7 @@ no failing test (B). 71 tests green, harness 6/6.
   empty above container still adds its spacer. No code change; closed with the citations.
 - Plan and judge record: `odd/tasks/status-polish.md` (J1 PAIR round 1 and round 2 adjudicated; `.judge/`
   working records gitignored).
+- J2 PAIR on the PR body (2026-12-15): 10 questions, 5 rows (A=1, B=4), all confirmed and corrected —
+  "unchanged" scope, the two inverted guard-1 expectations, the new `reconcile` publish path, the
+  `docs/architecture.md` Decider row, and `Closes #8` marked as closing on merge; the stale late-raise
+  comment in `src/rule.ts` fixed in `4e8a847`.
