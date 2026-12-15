@@ -26,6 +26,13 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: stage publish
-        run: npm stage publish --access public --json > "$RUNNER_TEMP/stage-publish.json"
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          case "$TAG" in
+            v*-*) DIST_TAG=next ;;
+            *)    DIST_TAG=latest ;;
+          esac
+          npm stage publish --access public --tag "$DIST_TAG" --json > "$RUNNER_TEMP/stage-publish.json"
       - name: print the staged candidate id
         run: cat "$RUNNER_TEMP/stage-publish.json"
