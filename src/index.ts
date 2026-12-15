@@ -138,6 +138,8 @@ export function createOrcaStatusExtension(
 			disposeSeam = undefined;
 			publisher = undefined;
 			rollup = EMPTY_ROLLUP;
+			// The recorded session id dies with the session state: an accepted shutdown
+			// or a widget dispose must not leave an id behind for the next comparison.
 			currentSessionId = undefined;
 			// Provenance dies with the session: the next one never published the
 			// status a revert would be replacing (J2, both judges).

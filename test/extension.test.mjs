@@ -462,12 +462,13 @@ test("(ab) a stale shutdown with an older session id leaves the newer seam and w
   const second = makeTerminal();
   createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
   start(pi, makeCtx({ terminal: first.terminal, sessionId: "s1" }).ctx);
-  const { ctx: secondCtx } = makeCtx({ terminal: second.terminal, sessionId: "s2" });
+  const { ctx: secondCtx, widgets: secondWidgets } = makeCtx({ terminal: second.terminal, sessionId: "s2" });
   start(pi, secondCtx);
   const stale = makeCtx({ terminal: second.terminal, sessionId: "s1" });
   shutdown(pi, stale.ctx);
   assert.notEqual(second.terminal.setProgramStatus, second.original, "the newer seam must survive");
-  assert.equal(stale.widgets.length, 0, "the newer widget must not be cleared");
+  assert.equal(secondWidgets.length, 1, "the newer session widget must survive");
+  assert.equal(stale.widgets.length, 0, "the stale shutdown context must not clear a widget");
   pi.events.emit("herdr:busy", { active: true, label: "2 subagents running" });
   second.terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
   assert.equal(second.calls.at(-1).state, "working", "the newer session still corrects host status");
