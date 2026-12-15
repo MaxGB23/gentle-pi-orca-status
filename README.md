@@ -104,8 +104,8 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 
 Issues and pull requests are welcome — [CONTRIBUTING.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/CONTRIBUTING.md)
 has the flow and the local commands: open an issue first for anything that changes behaviour, then
-`npm ci`, `npm run typecheck`, `npm test`, and `npm pack --dry-run` when the tarball or the README
-changes. Commits are conventional, one logical change each.
+`npm ci`, `npm run typecheck`, `npm test`, `npm run check:sensitive`, and `npm pack --dry-run` when the
+tarball or the README changes. Commits are conventional, one logical change each.
 
 ## 🌐 Community
 

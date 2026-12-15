@@ -440,7 +440,7 @@ informative than an empty project panel; whether that needs a new rule (publishi
 host's `done` when nothing is pending) is an owner decision, not a defect.
 
 **L26 (probe transcript, 2026-12-15):** owner ran the probe in a real Orca pane
-(`C:/Users/cb147/orca-probe.jsonl`, 10 statuses). Reading: two `working` entries carry our
+(`C:/Users/<user>/orca-probe.jsonl`, 10 statuses). Reading: two `working` entries carry our
 `"1 job"` message, so the extension corrects in the real host; `app: "pi"` is an artefact of the probe
 being innermost (gentle-pi's identity wrapper forces `gentle-shell` outside us); the host publishes
 `working` with no message between turns and pi's reporter attaches `getSessionName()`, which is the

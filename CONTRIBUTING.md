@@ -9,6 +9,7 @@ scope is agreed before the code exists. A typo or a broken link can come straigh
 npm ci
 npm run typecheck
 npm test
+npm run check:sensitive   # machine-local paths, credential shapes, secret files
 npm pack --dry-run   # when the change touches package.json, the tarball or the README
 ```
 

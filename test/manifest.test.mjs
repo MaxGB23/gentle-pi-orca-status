@@ -55,7 +55,7 @@ test("T1: CI is typecheck plus test on Linux and Windows, with no other step", (
   for (const u of uses) assert.ok(allowed.includes(u), "unexpected action: " + u);
   // Exact steps in exact order: pins the wiring and the order in one assertion.
   const runs = [...ci.matchAll(/^\s*- run:\s*(.+)$/gm)].map((m) => m[1].trim());
-  assert.deepEqual(runs, ["npm ci --ignore-scripts", "npm run typecheck", "npm test"]);
+  assert.deepEqual(runs, ["npm ci --ignore-scripts", "npm run typecheck", "npm test", "npm run check:sensitive"]);
   assert.doesNotMatch(ci, /publish|release|deploy/i);
   assert.match(ci, /permissions:\s*\n\s*contents: read/);
 });
