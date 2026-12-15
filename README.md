@@ -1,5 +1,7 @@
 # gentle-pi-orca-status
 
+![gentle-pi-orca-status: a gentle-shell window listing agent rows in the four Orca states — working, done, blocked and waiting](https://raw.githubusercontent.com/MaxGB23/gentle-pi-orca-status/main/docs/images/readme-main.jpeg)
+
 Orca keeps painting a gentle-shell pane as `done` at the moment the turn ends, even when a
 background subagent, a background job or a CI wait is going to resume that session. This package
 corrects the row: it keeps a session non-terminal while real work is pending, and it names the
@@ -7,17 +9,33 @@ counts.
 
 It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
 
-**Status: planning.** No repository yet, nothing published. The execution ledger is
-`odd/tasks/pi-orca-status.md`; the reference docs are listed below.
+**Status: implemented, not yet published.** The code lives in `src/` with its 71 tests and a
+real-session harness (`npm run harness`); T7 (publish) and T8 (the upstream issue) remain. The
+execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
-## Quick path (planned)
+## Install
 
-1. `pi install npm:gentle-pi-orca-status` — or `git:github.com/<owner>/gentle-pi-orca-status`.
-2. Restart the session. The extension installs the wrapper from a `ui.setWidget`/`setHeader`/`custom`
-   factory — `session_start` hands no terminal — and it must load after gentle-pi's own extension so it
-   wraps the identity stamp rather than being wrapped by it.
-3. Start a background subagent or a background job, let the turn end.
-4. Look at the pane row in Orca: it must stay `working` with a count, not `done`.
+Not published to npm. Two routes, both loading `src/index.ts` straight from the `pi` key in
+`package.json`:
+
+- **From the repository**: `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status` (public).
+- **From a local checkout**: `gentle-shell install /path/to/gentle-pi-orca-status` — the directory is
+  loaded from its resolved path without copying it, so an edit here is live after `/reload`.
+
+`gentle-shell` is the command, not `pi`: a standalone Gentle Shell installation has its own agent home
+(`~/.gentle-shell/agent`) and its own `settings.json`, so a package installed with `pi install` lands in
+`~/.pi` and is never seen there. `pi install <path>` is the right form only for a plain pi installation.
+
+Then restart the session (or `/reload`) so `session_start` runs. The extension installs its wrapper from
+a `ui.setWidget` factory, because `session_start` hands no terminal and no other lifecycle event does.
+
+For the identity fields the nesting order does not matter: gentle-pi's own identity wrapper forces `app`
+and this one copies `state`/`message` from the host status, so either nesting keeps the identity intact.
+Load order does matter in one observed case: after a `/reload`, gentle-pi's identity extension can replay
+a cached corrected status, and the row that survives depends on which wrapper sits outside. That case is
+recorded in the ledger (`odd/tasks/pi-orca-status.md`) and is **not mitigated in code**.
+
+The step-by-step real-pane procedure is in [docs/install-local.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/install-local.md).
 
 ## The change in one table
 
@@ -33,7 +51,13 @@ It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is invo
 
 - **gentle-shell / gentle-pi >= 5.1.0.** The job registry and the busy channels only exist there. The
   build verified on 2026-12-07 is `5.1.0-main.a71b949fc184`, a locally packed main tarball, so the
-  `5.1.0` floor is asserted by the documents and not yet by a released artifact.
+  `5.1.0` floor is asserted by the documents and not yet by a released artifact. The manifest declares
+  that floor but cannot enforce it: pi does not install peers automatically. The extension checks at
+  load and, when `PI_PROGRAM_STATUS_APP` is not `gentle-shell`, logs one line and returns without
+  touching the status (`src/index.ts`, pinned by `test/extension.test.mjs` case h). That check reads
+  the environment; it cannot probe the channels themselves, so a gentle-shell host with a pre-5.1.0
+  gentle-pi loads as a silent no-op rather than a loud one. That gap is recorded in the ledger rather
+  than papered over.
 - **Orca 1.4.x** parsing OSC 7501. Verified against 1.4.292 on Windows; the original investigation read
   1.4.274, whose sources are no longer present on this machine.
 - In **plain pi** this package is a deliberate no-op: `pi` core has no job subsystem, so there is
@@ -45,18 +69,22 @@ It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is invo
 - It does not set a row state directly: no Orca plugin API method can, and the only writer on the row
   path is the OSC report Orca already parses.
 - It does not persist job history; gentle-shell keeps jobs in memory only.
-- It does not change anything about herdr.
+- It does not touch herdr, and it does not depend on it. `herdr:busy` is a channel name gentle-pi (the
+  gentle-shell runtime, in its `gentle-agents` extension) chose for one of its event channels; gentle-pi
+  emits that channel in every session, Orca included, and this package only listens to it. The name is
+  gentle-shell's, not a dependency: this package depends on gentle-shell's status path and on Orca's
+  OSC 7501 parsing, and on nothing else.
 
 ## Docs
 
 | Doc | Answers |
 |---|---|
-| [docs/state-model.md](docs/state-model.md) | Which state is published for each input, and in what precedence. |
-| [docs/architecture.md](docs/architecture.md) | Where the extension sits in the status path, and why there. |
-| [docs/verification.md](docs/verification.md) | How to prove RED and GREEN by reading Orca's own database. |
-| [docs/references.md](docs/references.md) | Every version-bound claim, with path and line. |
-| [docs/decisions.md](docs/decisions.md) | What was rejected, and why. |
-| [docs/claim-audit.md](docs/claim-audit.md) | The 2026-12-07 verification record: every claim, its verdict, and what remains unverifiable. |
+| [docs/state-model.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/state-model.md) | Which state is published for each input, and in what precedence. |
+| [docs/architecture.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/architecture.md) | Where the extension sits in the status path, and why there. |
+| [docs/verification.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/verification.md) | How to prove RED and GREEN by reading Orca's own database. |
+| [docs/references.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/references.md) | Every version-bound claim, with path and line. |
+| [docs/decisions.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/decisions.md) | What was rejected, and why. |
+| [docs/claim-audit.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/claim-audit.md) | The 2026-12-07 verification record: every claim, its verdict, and what remains unverifiable. |
 
 ## Non-affiliation
 

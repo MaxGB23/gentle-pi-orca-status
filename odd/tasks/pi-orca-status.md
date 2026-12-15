@@ -49,9 +49,12 @@ package rather than in the name.
 - `description` names the dependency in one line, e.g. "Accurate Orca agent status for
 gentle-shell sessions (requires gentle-pi)". Discovery in https://pi.dev/packages happens by
 name and description, so this line carries the honesty obligation.
-- `peerDependencies` declares `gentle-pi` with a minimum version next to the host `*` entry, so
-an incompatible install fails loudly instead of silently doing nothing.
-- README opens with "requires gentle-shell / gentle-pi >= 5.1.0; in plain pi this package does
+- `peerDependencies` declares `gentle-pi` with a minimum version next to the host `*` entry. That is a
+  declaration, **not** an enforcement: pi suppresses automatic peer installation, so an incompatible
+  host does not fail here. The loud failure has to be a load-time check in the entry — one log line and
+  a clean return when the gentle-pi channels are absent — and that check is part of T2's acceptance. If a
+  runtime import of `gentle-pi` ever lands, it becomes a bundled dependency, not a peer.
+- README states, in its requirements section, "requires gentle-shell / gentle-pi >= 5.1.0; in plain pi this package does
 nothing" and a non-affiliation notice for both Stably (Orca) and Gentle Programming.
 - If the upstream maintainer objects to the embedded package name, rename early: before the
 first publish it costs nothing, after it costs a deprecation.
@@ -89,8 +92,9 @@ slow a session. No blocking work on the turn path; any timer is `unref()`ed.
 
 **S9 — Distribution.** npm package with the `pi-package` keyword (eligibility for
 https://pi.dev/packages), manifest `"pi": { "extensions": [...] }`, host packages declared as
-`peerDependencies: "*"`. Installable as `pi install npm:gentle-pi-orca-status` or
-`git:github.com/<owner>/gentle-pi-orca-status`.
+`peerDependencies: "*"`. Installable as `pi install git:github.com/MaxGB23/gentle-pi-orca-status` (private
+repository) or from a local checkout with `pi install <path>`. **npm publication is deferred** until a
+real-pane verdict on the local install says a release is worth it (L22).
 README states non-affiliation with both Stably (Orca) and Gentle Programming (gentle-shell), and
 that it relies on Orca's OSC 7501 parsing plus gentle-shell's internal event channels.
 
@@ -137,7 +141,7 @@ theoretical one.
 
 **Q13 — Revert trigger. DECIDED (D12).** The wrapper can publish `working` at settle, but nothing fires when the last subagent or job ends: pi's reporter handles only `agent_start`, `message_end`, `compaction_start`, `compaction_end`, `agent_settled` and `session_info_changed`, and it drops a payload identical to the previous one. The rollup's own transition to empty is therefore the trigger, under the four guards of S7b.
 
-**Q14 — Environment prerequisites. OPEN.** T6 reads a live `last-status.db`, and this install is incomplete (3542 of 7291 unpacked files missing); T7 needs a clean gentle-shell home this machine does not have. No task currently owns either gap.
+**Q14 — Environment prerequisites. PARTLY RESOLVED (2026-12-14).** The database half is answered: a live snapshot reproduced the two-table schema and shows fresh `gentle-shell` rows, and the five missing shipped files do not affect the runtime, so no reinstall is needed. What remains is one clean gentle-shell home, in any directory, to prove the plain-pi no-op and the coexistence with `orca-agent-status.ts`.
 
 ## Reference docs
 
@@ -156,17 +160,17 @@ file stays the execution ledger (specs, tasks, log).
 
 ## Tasks
 
-- [ ] T1 — Bootstrap the repository: package skeleton, `pi` manifest, `peerDependencies`, README
+- [x] T1 — Bootstrap the repository: package skeleton, `pi` manifest, `peerDependencies`, README
       with non-affiliation notice, LICENSE, CI running `tsc --noEmit` on Windows and Linux.
-- [ ] T2 — Identity-preserving `setProgramStatus` wrapper (S5), with unit tests proving `app` is
-      never mutated and `clear` passes through untouched.
-- [ ] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
+- [x] T2 — Identity-preserving `setProgramStatus` wrapper (S5), with unit tests proving `app` is
+      never mutated and `clear` passes through untouched. T2 also carries the load-time compatibility check S4b now requires.
+- [x] T3 — Busy rollup with the three sources and defensive parsing (S6), tested against captured
       payload shapes.
-- [ ] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
-- [ ] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
-- [ ] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
+- [x] T4 — Settle rule and precedence (S7), the revert rule with its four guards (S7b), including the genuine-`error` case, and a test that a rollup reaching zero republishes the terminal state.
+- [x] T5 — Fail-open guard rails (S8) and the no-gs no-op path (Q4).
+- [x] T6 — Observational verification harness (S10): read-only `last-status.db` snapshots, RED and
       GREEN procedures documented with their commands.
-- [ ] T7 — Publish: npm with `pi-package`, tag, and install instructions verified on a clean
+- [ ] T7 — Release as a remote repository (S9 as amended by L22): push, install instructions verified on a clean
       gentle-shell home.
 - [ ] T8 — Draft the upstream issue from S12 for the owner's approval.
 - [x] J1 — Judge this plan with `funky-judge` before the first source write: `PAIR`, two blind judges,
@@ -233,3 +237,257 @@ answered; Q3 is blocked by pi's root-record-only emitter.
 **L12 (migration, 2026-12-07):** the 7 artifacts moved into this repository byte-identically
 (sha256 checked against the staging copies). The staging tree under `M:\pruebas` is left in place;
 deleting it is the owner's decision.
+
+**L13 (implementation, 2026-12-14):** T1 delivered at `55eca7d` on `feat/package-skeleton`: manifest
+with `pi.extensions`, `pi-package` keyword, `peerDependencies` (`@earendil-works/pi-coding-agent: "*"`,
+`gentle-pi: ">=5.1.0"`), strict `tsconfig` with `noEmit`, an empty `ExtensionFactory` entry typed
+against pi's own declaration, MIT license, CI matrix over ubuntu/windows and node 22/24 running
+`npm ci` plus `tsc --noEmit`, and a committed lockfile. **Version drift found while bootstrapping:**
+the local harness now runs pi **1.9.0** (the plan cites 1.8.0) with gentle-pi
+**5.3.0-main.9e4aed3e13bf** (the plan cites 5.1.0-main.a71b949fc184), and the npm registry publishes
+pi **1.10.0** and gentle-pi **5.3.0**. Every gentle-pi citation in `docs/references.md` was read
+against 5.1.0-main, so T2 must re-verify the seam, the reporter's event set and dedupe, the identity
+wrapper's gating and the two job channels against the builds now installed before any code is written.
+
+**L14 (implementation, 2026-12-14):** T2 delivered at the commit above. `installSeam` follows gentle-pi's own wrapper shape — install inside a `ui.setWidget` factory, dispose on `session_shutdown`, restore only when the method is still ours — and adds the structural identity guard: the outgoing status is a copy of the host's, and only `state` and `message` can come from the decision, so `app` is unreachable to a buggy decider. `clear` bypasses the decision entirely. The entry gates child sessions first, then refuses anything whose `PI_PROGRAM_STATUS_APP` is not `gentle-shell` with one stderr line: that line is the S4b check, because pi suppresses peer installation and the manifest cannot fail loudly on its own. `decideStatus` returns `undefined`; T4 replaces that body, not the seam. One config decision was needed and taken with evidence: `allowImportingTsExtensions` in `tsconfig.json`, because tsc on `nodenext` demands `.js` while Node's type stripping demands the real `.ts` — and gentle-pi itself imports that way (`extensions/gentle-agents.ts:75`), since pi loads these sources through jiti with no build step. 22 tests; five mutations were run by the parent and every one is fatal: a decision that sets `app`, a removed `clear` short-circuit, an unconditional restore, a removed double-install guard, and a dead child guard.
+
+**L15 (delivery shape, 2026-12-14):** the branch passed the ~400 authored-line slice at T2. Recorded
+boundaries: **slice 1** `main..e5e88f3` — the plan corrections re-read against pi 1.9.0 and
+gentle-pi 5.3.0, the T1 skeleton with its manifest suite and CI, and the Q14 record; **slice 2**
+`e5e88f3..a12430d` — the identity-preserving seam, the load-time check and their 22 tests. Delivery
+shape when publishing: two chained pull requests in that order. Slice 2 cannot land alone: its tests
+load the suite scripts and the `allowImportingTsExtensions` option that slice 1 introduces.
+
+**L16 (implementation, 2026-12-14):** T3 delivered. The evidence changed the design before any line
+was written: `herdr:busy` is edge-triggered and `herdrBusyLabel` puts the count inside the label
+(`lib/herdr-busy.ts`), so there is no delta to accumulate — the reducer parses the number, and a
+duplicated or missed event cannot desynchronise a counter. `active: true` with an unreadable label
+counts as one subagent. The job snapshot counts entries without a `status` key; an empty list is
+authoritative and clears the count, while a snapshot this parser cannot read leaves the last known
+truth in place, because inventing zero from garbage would turn a busy pane idle while work runs.
+The presence file always supplies `queued` and `waiting` (no event channel carries them) and supplies
+`jobs` only until a snapshot has been seen; its three numbers must all parse, since a partial header
+would mix a fresh count with a stale one. `herdrSeen` was designed, found to have no reader, and
+removed rather than kept as a dead flag. 12 tests; eleven mutations run by the parent are all fatal.
+One of them — loose count validation — survived the first pass and exposed a test of mine that packed
+three defects into one payload, so only the first was ever exercised. Split into one defect per
+payload, it now fails as it should.
+
+**L17 (implementation, 2026-12-14):** T4 delivered as a pure rule with an injected publisher. Design
+notes worth keeping. The precedence `blocked > working > idle` and the "never suppress an error" clause
+are one whitelist (`done`/`idle` only), not a chain of conditions. Guard 2 of S7b is enforced *by
+construction*: an `error` can never become the replaced status, so there is nothing to revert — I had
+written an explicit `if (pending.state === "error") return;` and removed it rather than keep a branch
+that no mutation can reach; the comment on the whitelist states guard 2 explicitly instead. Guard 1 is
+provenance: any host status the rule does not correct clears the memory, even a payload identical to the
+correction it wrote. Guard 3 is satisfied by the caller passing the seam-wrapped method. Guard 4 is the
+missing memory. 15 tests; eight mutations. One mutation survived the first pass — clearing the provenance
+*before* publishing instead of after — because a passive publisher cannot see the difference. That
+survival was the finding: in production the publisher *is* the seam, so `decide` runs synchronously
+inside the revert, and a job starting at that instant would have erased the fresh provenance and left the
+row at `working` forever. A re-entrant-publisher test now kills that mutation. The bus/presence wiring
+and the S8 fail-open rails stay in T5, where the window/exception behaviour belongs.
+
+**L18 (delivery shape, 2026-12-14):** third slice recorded. **slice 3** = `a12430d..d46ab62` — the busy
+rollup (`src/rollup.ts`), the settle/revert rule (`src/rule.ts`) and their 27 tests. It is one review
+unit on purpose: the rule is the only consumer of the rollup, and reading either alone would hide the
+contract between them. T5 will extend this slice rather than start a fourth: the wiring and the S8 rails
+are what make the rule reachable, and reviewing a rule that nothing calls would be reviewing a library.
+Delivery stays two chained PRs as planned, with slice 3 joining slice 2.
+
+**L19 (implementation, 2026-12-14):** T5 delivered. Evidence used, all read before writing: pi's
+`EventBus` is exactly `{ emit(channel, data), on(channel, handler) => unsubscribe }`
+(`dist/core/event-bus.d.ts:1-3`); gentle-pi reads presence from two homes
+(`lib/tower-presence.ts:17`); and a header validates all four counters as integers
+(`lib/orchestrator-presence.ts:109-112`). That last one changed the code: I had validated three, the
+test failed, and the format is four — a header that lost a counter is a header from another format, not
+three quarters of the truth. Presence headers are read all-or-nothing, the first home with content wins
+(otherwise the same session counts twice), hidden files and non-`.header.json` files are skipped, and a
+missing directory is a non-answer. The fallback supplies `queued`/`waiting` always and `jobs` only until
+a snapshot speaks. The publisher is the seam-wrapped method, so guard 3 of S7b holds by wiring, not by
+convention. S8: no timer exists to unref — the presence read happens once on `session_start`, off the
+turn path, and handlers are wrapped so a failure can never surface inside another extension's emit. The
+plain-pi no-op (Q4) is the S4b line from T2. 10 new tests (69 total). Four of my first mutation attempts
+were malformed rather than informative — one still caught its own throw, one disabled a flag instead of
+the behaviour, two broke syntax and collapsed the pass count; diagnosing that distinction is why the
+mutation pass is worth running.
+
+**L20 (implementation, 2026-12-14):** T6 delivered, and it earned its cost: it found a
+**shipping-blocking defect** that 69 green tests could not see. `src/index.ts` exported
+`createOrcaStatusExtension` as the default. pi loads the default and calls it as `factory(api)`, discarding
+the return value (`dist/core/extensions/loader.js:528`, `:561`), so the package loaded cleanly, registered
+zero handlers, installed no seam and reported nothing. Every unit test faked pi and called the factory
+itself; the manifest case only proved the file contains `export default`. Fixed by making the default
+export the factory (`export default function orcaStatusExtension(pi)`) and pinned by case (q), which
+calls the default export exactly as pi does.
+
+The harness itself: `tools/session-harness.mjs` builds a real `AgentSession` over
+`SettingsManager.inMemory()` and `SessionManager.inMemory()` — no credentials, no disk writes — and
+replaces only the UI. Phase 1 loads the **shipped entry** through `DefaultResourceLoader` with
+`additionalExtensionPaths`, which is the route `pi -e` and `pi.extensions` use, and requires the widget
+key to appear. Phase 2 proves the wiring through pi's **real** `EventBus`: idle passes through, a busy
+rollup turns `done` into `working` with "2 subagents", draining it reverts to the host's state, and a
+malformed payload changes nothing and throws nothing. Both phases pass (5/5). pi's real bus differs from
+the test fake in one way worth recording: `pi.events.on` wraps handlers in an async adapter that catches
+throws and reports them through the extension's `onError` binding instead of the emitter
+(`loader.js:436-455`), so a handler failure surfaces as a report, not as an exception.
+
+Exploration that bounded this: pi never runs a `setWidget` factory outside interactive mode
+(`runner.js:144` no-op UI, `rpc-mode.js:128-137` factories ignored, `docs/extensions.md:3295`), so a
+headless proof had to replace the UI context through `AgentSession.bindExtensions({uiContext, mode})`
+(`dist/core/agent-session.d.ts:818`). `tools/status-db.mjs` and `tools/probe-status.mjs` carry the
+read-only database side and the interactive transcription probe; the probe's load-order assumption is
+recorded as unverified until the first interactive run.
+
+**L21 (J2, 2026-12-14):** blind PAIR on the implementation frozen at `bce2bf9`. `jd-judge-a` and
+`jd-judge-b` answered the same nine enumerated questions from the same frame, without seeing each other.
+29 rows between them, 3 CRITICAL-or-MAJOR agreements, 2 different CRITICALs. Every claim was verified
+before acting; none was rejected.
+
+**Findings that won:**
+- **Relabel flips the row terminal** (B, CRITICAL, not found by A). gentle-pi emits `{active:false}` then
+  `{active:true,label}` in one synchronous step (`extensions/gentle-agents.ts:2541-2542`); our handler
+  applied each event independently, so the revert published `done` while three subagents ran and nothing
+  re-corrected it. Reproduced with the shipped functions. Fixed with an `unref()`ed macrotask debounce;
+  the harness gained assertion 6 over pi's real bus.
+- **Presence pinned the row at `working` forever** (A, CRITICAL; B found the same source as MAJOR on
+  freshness). The file was mixed into the counts permanently, so one `queued:1` at start made the revert
+  unreachable — the exact defect D12/S7b exists to prevent. Fixed: presence is a real fallback, consulted
+  only while no channel has spoken; `running` is no longer mislabelled as a job because it is never
+  consulted once subagents are known.
+- **Provenance crossed session boundaries** (both, independently, with repros). Fixed with `reset()` at
+  every boundary; tests cover re-entry with and without a shutdown.
+- **Test (q) was environment-dependent** (both). `GENTLE_PI_AGENTS_CHILD=1 npm test` was 69/70: the one
+  test pinning the shipped export could not run in the environment the package is developed in.
+- **Presence had no freshness or bounds** (B). Now heartbeat-checked at gentle-pi's two minutes, 256 KiB
+  and 128 entries per directory, like upstream's reader.
+- **S8 holes in `session_start`** (B): a missing `pi.events`, a throwing `setWidget` or a throwing
+  presence reader could throw into the host or leak subscriptions. Guarded.
+- **Unpinned guards** (B): throwing unsubscribe and double `session_start` now have tests.
+- **Docs that said the opposite of the code** (both): the state-model whitelist was inverted, two
+  fallbacks were promised that no code implements, the architecture table promised a job label, and the
+  README still said "planning, nothing published" and that the load-time check was pending. All fixed.
+- **Published files** (A): `docs/` is now shipped, so the README links resolve.
+
+**Findings recorded instead of fixed:**
+- **S4b checks the environment, not the channels** (both). There is no runtime way to probe gentle-pi's
+  channels; a gentle-shell host with a pre-5.1.0 gentle-pi loads as a silent no-op. Stated in the README
+  and here rather than claimed as enforced.
+- **`decide`'s fail-open wrapper is unpinnable through the public surface**: the rule can only throw if
+  the rollup reader throws, and the extension's reader cannot. Kept as a defensive guard, like guard 2.
+- **The revert cannot fire in file-only homes** (S7b scope, already documented; the presence fix does not
+  change it).
+
+**Adjudication note:** the corrections in `fix: apply the J2 correction round` are **unjudged** — the
+two-round cap is spent, and a third round is an owner decision. Eight mutations were run on the corrected
+code and all are fatal; the second `session_start` test was added because the first version of the
+session reset survived mutation.
+
+
+**L22 (owner decision, 2026-12-14):** distribution changed. Verbatim:
+> "Nada de npm, solo repo en remoto. Mañana lo probaré yo en una instalación local en mi orca principal.
+> Es un escenario real que nos dará un veredicto para saber si amerita release en npm."
+
+So: a private remote repository (`github.com/MaxGB23/gentle-pi-orca-status`) is the deliverable, and npm is
+deferred behind a real-pane verdict. `docs/install-local.md` carries the procedure the owner will run: RED
+without the extension, GREEN with it, an idle neighbouring pane as the fallback check, and the read-only
+database snapshot as evidence. S9 amended in place; the manifest, peer declarations and `pi-package`
+keyword stay, because they are what makes a later npm publication cheap rather than a rewrite.
+
+**L23 (real-pane verdict, owner, 2026-12-15):** GREEN in a real Orca pane, on a local install in the
+owner's main Orca. Observed: `working` with counts while a background job or subagent runs; the row
+returns to `done` when the work finishes; it goes `working` again when the orchestrator picks the output
+up; `done` when that turn ends; `idle` seconds later. Holds while switching tabs. Counts shown by Orca
+were `"Trabajando - 2 subage…"`, `"Trabajando - 1 job"` and `"Trabajando - 2 jobs"`, and they add and
+subtract correctly as jobs/subagents start and finish. That is the release verdict the plan asked for
+(L22), and the first evidence from a real host rather than a test double.
+
+Two corrections and one open observation from the same run:
+
+- **The install command is `gentle-shell`, not `pi`.** A standalone Gentle Shell installation has its own
+  agent home (`~/.gentle-shell/agent`, isolated by default per `gentle-shell --help`), so `pi install`
+  would land in `~/.pi` and never be seen. README and `docs/install-local.md` corrected.
+- **Parallel jobs + subagents showed only one kind of count.** Not a defect: our message is
+  `"2 subagents, 1 job"` and Orca renders it as `Trabajando - <message>` truncated at the panel width
+  (`2 subage…`), which is why a narrow panel appears to show only subagents or only jobs.
+- **`interrupted` appeared once, not reproduced.** Orca's row enum is exactly
+  `working|blocked|waiting|done` (`agent-status-types.js:17`), and `interrupted` is a field, not a state
+  (`:143`, recorded in `docs/claim-audit.md:35`). pi's wire states are
+  `idle|working|blocked|done|error|clear` with `kind: permission|question|auth` for `blocked`
+  (`pi-tui/dist/program-status.d.ts`). The rule's whitelist is `done|idle` only, so a `blocked` row — the
+  state pi uses while waiting on the user — passes through untouched, which is the specified precedence
+  `blocked > working > idle`. No defect is evidenced; recorded as an unexplained observation rather than
+  dismissed.
+
+**L24 (observation, 2026-12-15):** the owner saw the gentle-pi-orca-status row vanish after `done` instead
+of resting at "inactivo". Traced to the host, not to this package: `idle` is published by pi only on
+`reset()` (session switch) or an aborted settle, while a completed turn rests at `done`
+(`program-status-reporter.js:66-93`), and the row disappears when `Terminal.stop()` writes
+`state: "clear"` on exit or suspend (`pi-tui/dist/terminal.js:376-379`). This extension never publishes
+`clear` and passes it through untouched (`seam.ts`), so its only role in the sequence is the reverted
+`done` — and the "Completado - gentle-sh…" text is the host's own message (`getSessionName()`), restored
+by guard 3. No defect evidenced; the undocumented part (idle semantics) is now written into
+`docs/state-model.md`.
+
+**L25 (evidence, 2026-12-15):** `clear` has exactly three callers in pi —
+`interactive-mode.js:3794` (process shutdown after `killTrackedDetachedChildren`), `:3884` (Ctrl+Z suspend,
+with `ui.start()` + `programResume?.reportAgain()` on resume) and `:4013` (`handleOpenExternalEditor`).
+None of them is "a turn ended". So a row that vanishes with the pane still open and no external editor
+points either at the session having ended or at Orca dropping the row on its own; the probe transcript
+(`tools/probe-status.mjs`) answers it in one session by showing whether a `clear` was forwarded and when.
+Recorded together with the design observation that a persistent resting row ("Inactivo") is more
+informative than an empty project panel; whether that needs a new rule (publishing `idle` instead of the
+host's `done` when nothing is pending) is an owner decision, not a defect.
+
+**L26 (probe transcript, 2026-12-15):** owner ran the probe in a real Orca pane
+(`C:/Users/cb147/orca-probe.jsonl`, 10 statuses). Reading: two `working` entries carry our
+`"1 job"` message, so the extension corrects in the real host; `app: "pi"` is an artefact of the probe
+being innermost (gentle-pi's identity wrapper forces `gentle-shell` outside us); the host publishes
+`working` with no message between turns and pi's reporter attaches `getSessionName()`, which is the
+directory name the owner saw. **No `clear` was forwarded at all**, so pi never stopped the terminal:
+the G row was not withdrawn by pi. When the pane rests, Orca shows its own pi agent-hook row
+(π, "Inactivo") — the same one funky-forge shows — instead of the OSC 7501 facet. That is Orca's row
+priority, outside S1. The earlier L25 question is settled: no clear, no pi-side defect.
+
+**L27 (owner report, 2026-12-15): removal of the presence source.** After `/resume` into an earlier
+session, sending "hola" and "jaja" left the row at `Trabajando - 1 job` indefinitely. Cause: the presence
+header was read once at `session_start` and never expired; in a session where no channel ever speaks (a
+resumed one), that snapshot was the only source, `hasPendingWork` stayed true, and `S7b`'s revert could
+never fire. My J2 fix only covered the case where a channel speaks afterwards. The source is **removed**
+(`src/presence.ts`, `applyPresenceCounts`, the fallback field, the `readPresence` option and its eleven
+tests). S6 is amended: only the two bus channels feed the rollup. A fallback that cannot be cleared is
+worse than none — the spec's "file-only homes go stale" limitation turned out to be the common case.
+`test/extension.test.mjs` case (o) now pins that an eventless session receives the host's statuses
+untouched. 64 tests green.
+
+**L28 (J3 attack round, 2026-12-15):** two blind adversaries on freeze `1f57e8a`, each told to break the
+package rather than review it — judge A on the state machine and parsers, judge B on lifecycle, host
+semantics and test honesty. 13 rows (1 CRITICAL, 5 WARNING, 7 SUGGESTION), every one reproduced by the
+judge and verified by the parent before acting.
+
+Fixed (with tests and mutations, all fatal):
+- **`/reload` stranded a corrected row at `working`** (B, CRITICAL). `session_shutdown` reset the rule
+  without republishing the replaced host state. Now `release()` hands the row back through the seam before
+  teardown. Case (t).
+- **Host disposing the widget without a shutdown** (B). pi does this at the start of a reload; the rule's
+  provenance survived and a later drain reverted over a newer host status. The widget `dispose` now runs
+  the same session reset. Case (u).
+- **`clear` never reset provenance** (A). The seam calls `onClear` before forwarding `clear` untouched.
+  Case (v).
+- **A raise arriving after the host's settle was never corrected** (A). `reconcile` now corrects a
+  terminal `lastHost` when work is pending, with a re-entrancy guard so the correction published through
+  the seam is not mistaken for a host status. Case (w).
+- **Partial subscription leaked the first handler** (B). Each `events.on` is attempted on its own.
+  Case (x).
+- **`installSeam` returning a no-op disposer** (A): it now returns `undefined` when it installed nothing,
+  so the caller cannot store a no-op over a real disposer. Seam cases (f) and (g) updated.
+- **The manifest "every suite" guard was a substring check** (B): a new `test/p.test.mjs` was satisfied
+  by `rollup.test.mjs`. Now token-exact.
+- Docs: README test count, the removed presence source in `state-model.md`.
+
+Recorded, not changed: `/reload` ordering means README's "load order does not matter" is false when
+gentle-pi's identity extension replays a cached corrected status (B); the `render: () => []` widget costs
+a blank line above the editor (B); a throwing getter still escapes the reducers, contained by the
+callers — "nothing throws" in the rollup header is about our own shapes (A); `session_shutdown` is
+session-blind if a host ever delivers shutdown after a newer start (A); timer-clear and coalescing have
+no failing test (B). 71 tests green, harness 6/6.

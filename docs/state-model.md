@@ -15,9 +15,8 @@ host last offered, never one it invented. Nothing here needs a fifth state.
 
 | Source | Signal | Transport | Covers | If missing |
 |---|---|---|---|---|
-| `herdr:busy` | `{ active: true, label }` \| `{ active: false }` | `pi.events` | Background subagents | Fall back to `<agentHome>/gentle-agents/tasks/*.json` |
-| `gentle-ai:jobs-sidebar` | `{ sessionId, snapshot: { jobs: [...] } }` | `pi.events` | Background commands and CI waits | Replay via `gentle-pi:herdr-desktop:jobs` / `tasks-request` |
-| `presence/*.header.json` | `counts { running, queued, waiting, finished }` | Files under the agent home | Queues of other panels | Optional; skip on error |
+| `herdr:busy` | `{ active: true, label }` \| `{ active: false }` | `pi.events` | Background subagents | no fallback: the count stays 0 |
+| `gentle-ai:jobs-sidebar` | `{ sessionId, snapshot: { jobs: [...] } }` | `pi.events` | Background commands and CI waits | no fallback: the count stays 0 |
 
 Jobs are the fragile one: gentle-shell keeps them in memory only, so the event channel is the only
 live source, and the replay request is the only way to seed state at load.
@@ -34,7 +33,7 @@ Precedence: `blocked` > `working` > `idle`/`done`.
 | `clear` | any | unchanged |
 | `done` or `idle` | nothing pending | unchanged |
 | `done` or `idle` | subagents and/or jobs pending | `working` + `msg` with counts |
-| `done` or `idle` | only queued work in another panel | `working` + `msg` naming the queue |
+| `done` or `idle` | — | `working` + `msg` naming the queue |
 
 ## State diagram
 
@@ -62,7 +61,7 @@ forwarded.
 |---|---|
 | **row** | Orca's per-pane agent status entry in `last-status.db`. |
 | **settle** | pi's `agent_settled`: "pi will not continue running automatically". Not the same as "no work left". |
-| **busy rollup** | The combined pending-work count built from the three sources above. |
+| **busy rollup** | The combined pending-work count built from the two event sources above. |
 | **row-holding child** | A child record that keeps a parent row non-terminal in Orca's projector. Measured: `working` and `waiting` hold; `done` and `error` are dropped, and `idle` maps to `idle`. |
 | **paneKey** | Orca's identity for a pane, `<tabId>:<leafId>` (or `<tabId>:<paneRuntimeId>` when the leaf id is not handle-shaped). It is embedded in the store's row key as `entry\<paneKey>`, not stored as a column. |
 
@@ -74,10 +73,25 @@ forwarded.
 - [ ] In a child process (`GENTLE_PI_AGENTS_CHILD=1`) the extension does nothing: the child has no
       terminal and no row.
 - [ ] Repeating the same corrected state is idempotent and costs nothing.
-- [ ] `done` and `error` are the only host states the extension may replace; `idle` and `clear`
-      pass through untouched.
+- [ ] `done` and `idle` are the only host states the extension may replace; `error`, `blocked` and
+      `clear` pass through untouched. (Guard 2 of the revert rule holds by construction: an `error` is
+      never stored as the replaced state, so there is nothing to revert.)
 - [ ] A correction published before the terminal answers the probe is dropped, not queued: the
       emission gate lives in pi-tui (`terminal.js:97,212-214`). At session start the first settle can
       therefore be lost, and the next one must still be correct.
 - [ ] pi's reporter drops a status identical to the previous one (`dist/modes/interactive/program-status-reporter.js:96-99`),
       so the wrapper must not rely on re-sending the same payload to be seen.
+
+## What pi actually publishes (verified 2026-12-15, pi 1.9.0)
+
+Reading `dist/modes/interactive/program-status-reporter.js` and `pi-tui/dist/terminal.js`:
+
+- `working` while a run is active, `done` after a successful settle, `error` on a failed message,
+  `blocked` while a dialog is open (`kind: permission|question|auth`).
+- `working` and `done` carry `message: getSessionName()` — the message is the **session name**, which is
+  why Orca shows "Completado - <session name>" once this extension has reverted.
+- `idle` is published only in two cases: `reset()` ("forget the previous session's run, for example after
+  switching sessions") and an **aborted** settle. A normal completed turn rests at `done`, not `idle`.
+- `clear` is written by `Terminal.stop()`, i.e. when the pi process exits or is suspended. That — not a
+  turn ending — is what makes the row disappear from Orca.
+- `report()` deduplicates on the serialized status, so a repeated status is not re-sent.

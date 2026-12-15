@@ -28,18 +28,22 @@ flowchart LR
     E[gentle-pi-orca-status]
     B["herdr:busy"] --> E
     J["gentle-ai:jobs-sidebar"] --> E
-    F["presence/*.header.json"] --> E
     E -->|wrap, then correct| S["Terminal.setProgramStatus"]
   end
   S -->|OSC 7501| T[PTY] --> O[Orca] --> D[(row)]
 ```
+
+The `herdr:busy` edge is a channel name gentle-pi chose (emitted by its `gentle-agents` extension), not a
+dependency on herdr: gentle-pi emits that channel in every session, Orca included, and no herdr terminal
+or herdr extension has to be present. The package touches only gentle-shell's `setProgramStatus` path and
+Orca's OSC 7501 parsing.
 
 ## Components
 
 | Part | Responsibility | Notes |
 |---|---|---|
 | Wrapper | Intercept every `setProgramStatus` call | Same technique gentle-pi uses; the `Terminal` method is typed, but it is reachable only from a `ui.setWidget`/`setHeader`/`custom` factory (`tui.terminal`), never from `session_start`. It must be installed after gentle-pi's own extension, because the last installer is outermost. |
-| Rollup | Count pending work from three sources | Counters, not booleans; defensive parsing. |
+| Rollup | Count pending work from the two event channels | Counters, not booleans; defensive parsing. |
 | Decider | Apply the precedence table | Only touches terminal transitions. |
 | Publisher | Forward the possibly-corrected status | Preserves `app`; no new fields. |
 
@@ -78,6 +82,6 @@ design is a wrapper and not a subscriber.
 |---|---|---|
 | Orchestrator delegates two subagents and ends the turn | `herdr:busy` | `working` + "2 subagents" |
 | Long build or test suite started with a background job | `gentle-ai:jobs-sidebar` | `working` + "1 job" |
-| CI watched with a wait command | jobs (`kind: command`) | `working` + job label |
+| CI watched with a wait command | jobs (`kind: command`) | `working` + "1 job" |
 | Session blocked on a permission dialog | host `blocked` | unchanged |
 | Nothing pending | — | `done` |

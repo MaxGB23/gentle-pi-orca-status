@@ -8,9 +8,11 @@ Verified on **2026-12-06** against: Orca 1.4.274 (Windows), pi 1.8.0, gentle-pi 
 **Supported floor: Orca 1.4.x.** The rows below were re-read on **2026-12-07** from the build installed on
 this machine, **1.4.292**, and that build is the only one whose line numbers are reproducible here: the
 1.4.274 daemon-host profile still exists but ships no `out/shared` sources. 1.4.274 is the build the
-original investigation read and is kept as history, not as a promise. pi **1.8.0** is unchanged, and
-gentle-pi is **5.1.0-main.a71b949fc184**, a locally packed main tarball rather than the npm 5.1.0
-release. `docs/claim-audit.md` carries the full per-claim record, including the five Orca sources this
+original investigation read and is kept as history, not as a promise. The pi and gentle-pi rows were
+**re-read on 2026-12-14** against what runs today: pi **1.9.0** (the registry's **1.10.0** is
+byte-identical on every file cited here) and gentle-pi **5.3.0-main.9e4aed3e13bf**, while the rows
+below were written against pi 1.8.0 and gentle-pi 5.1.0-main. The line numbers here reflect the new
+builds; `docs/claim-audit.md` carries the full record, the drift check, and the five Orca sources this
 install cannot supply.
 
 ## Orca: row state
@@ -34,7 +36,7 @@ install cannot supply.
 | Which child states keep a row non-terminal | the packed bundle `out/main/main-runtime.js` (minified, no on-disk payload, so no stable line number): the rollup predicate that holds a row open tests `working` and `waiting`; the projector's state mapper returns `working`, `blocked`, `waiting` or `idle`, and `null` for `done` and `error`, which drops them. Note these are two different state sets: the subagent snapshot enum has no `done` or `error`, so the mapper is not reading snapshot records |
 | Projector comment: "async children outlive a finished turn (pi-subagents)" | **Not present in any shipped artifact**: zero hits across the whole `app.asar` and all 3749 present unpacked files. Bundled regions have their comments stripped, so the quote is not re-verifiable |
 | On local panes the OSC report is carried *beside* a row and never decides row state | Semantics confirmed, comment unverifiable: `facet.js` has no payload on this install, but the projector returns the facet on its own channel and the facet only refines `blocked` (supplies `kind: 'auth'`) without changing `state` |
-| **But rows do exist for gentle-shell panes in this setup** | Live read of `last-status.db` on 2026-12-06: four rows, `agentType: "gentle-shell"`, `payload` shaped by the projector. Not re-measured on 2026-12-07, so treat it as `needs-runtime-run` until `docs/verification.md` reproduces it. The runtime is daemon-hosted (`ORCA_RUNTIME_SOURCE_ID`, `ORCA_AGENT_HOOK_NODE` under `daemon-host-profiles`), where the renderer owns status |
+| **Rows exist for gentle-shell panes in this setup, re-measured 2026-12-14** | Live snapshot of `last-status.db` (db plus `-wal` and `-shm` copied, read with `node:sqlite`): `meta` holds `schema_version = 202` and `legacy_import_receipt`; four rows — one `agentType: "pi"` at `done` with `sessionBoundary: true`, and three `agentType: "gentle-shell"`, of which one was `done` and two were `working` at read time. The runtime is daemon-hosted (`ORCA_RUNTIME_SOURCE_ID`, `ORCA_AGENT_HOOK_NODE` under `daemon-host-profiles`), where the renderer owns status |
 | Store schema | Two tables only: `meta(key, value)` with `schema_version = 202`, and `rows(key, seq, value)`. `agentType` and `payload` are **not columns**: both live inside `rows.value` JSON. `paneKey` is embedded in `rows.key` as `entry\<paneKey>` |
 | `agentType` comes from the OSC `app` field | Alias map applied to `app` (`claude-code`→`claude`, `dsh-tui`→`dsh`, and four more); unknown values pass through unchanged, which is why `gentle-shell` survives |
 | Terminal transition rule | `done` → `{done, outcome: success}`; `error` → `done` with `outcome: failure`; `idle` → `done` plus `sessionBoundary`, unless the row was already `done` |
@@ -48,14 +50,14 @@ install cannot supply.
 | gentle-pi declares the app identity | `lib/gentle-shell-launcher.ts:1249` (`PI_PROGRAM_STATUS_APP: "gentle-shell"`) |
 | gentle-pi wraps `setProgramStatus` to stamp `app`, never the state | `extensions/gentle-program-identity.ts:8-17`; child guard at `:41`. When `state` is `clear` it stamps no `app` |
 | The extension notification order decides the design | `dist/core/agent-session.js:761-762`: extensions are awaited first, then the public bus emits, where the status reporter listens. A publish-on-event correction is always overwritten; only a wrapper at the seam wins |
-| `agent_before_settle` is the actionable pre-settle hook | `dist/core/extensions/types.d.ts:825-827,1260`; `agent_settled` is notification-only |
+| `agent_before_settle` is the actionable pre-settle hook | `dist/core/extensions/types.d.ts:826-828,1261`; `agent_settled` is notification-only |
 | The reporter dedupes by payload | `dist/modes/interactive/program-status-reporter.js:96-99` returns early when the new status stringifies identically to the last one, and the cache holds the pre-wrapper status |
 
 ## gentle-pi: pending work
 
 | Claim | Evidence |
 |---|---|
-| `herdr:busy` is computed from the subagent task store only | `lib/herdr-busy.ts:29-45`; computed at `extensions/gentle-agents.ts:2502`, emitted at `:2498`, `:2504`, `:2506`, `:2507` and `:3712` (channel constant `HERDR_BUSY_CHANNEL = "herdr:busy"` at `lib/herdr-busy.ts:10`) |
+| `herdr:busy` is computed from the subagent task store only | `lib/herdr-busy.ts:29-45`; computed at `extensions/gentle-agents.ts:2537`, emitted at `:2533`, `:2539`, `:2541`, `:2542` and `:3784` (channel constant `HERDR_BUSY_CHANNEL = "herdr:busy"` at `lib/herdr-busy.ts:10`) |
 | Jobs are absent from that channel, not invisible to herdr | They reach `gentle-pi:herdr-desktop:jobs` (`extensions/gentle-agents.ts:1328`), so the upstream defect is channel-specific |
 | Job model is `command \| monitor`, statuses `running \| exited \| stopped \| failed` | `lib/background-jobs.ts:101-105` |
 | Job records are memory-only | `lib/background-jobs.ts:151` (`new Map<string, JobRecord>()`; `:150` is the factory) |
@@ -64,7 +66,7 @@ install cannot supply.
 | Running jobs can be re-requested | `lib/herdr-desktop-events.ts:6` (`tasks-request`; `:8` is `jobs`), handled at `extensions/gentle-agents.ts:1297-1303` |
 | Subagent tasks are persisted per task under `<agentHome>/gentle-agents/tasks/<id>.json` | `extensions/gentle-agents.ts:1193,1206`; root from `lib/agents-history.ts:18-19`; finished set in `lib/agents-protocol.ts:21` |
 | Presence exposes queue counts `{running,queued,waiting,finished}` | `lib/orchestrator-presence.ts:47-52`; derived from task statuses at `:487-491`, so this source overlaps subagents instead of adding jobs |
-| Job snapshot entries differ while running | `extensions/gentle-agents.ts:1988-1993`: running entries carry `{id,label,explicitLabel,kind,startedAt}` only; `status`, `endedAt` and `exitCode` appear after they finish |
+| Job snapshot entries differ while running | `extensions/gentle-agents.ts:2014-2017`: running entries carry `{id,label,explicitLabel,kind,startedAt}` only; `status`, `endedAt` and `exitCode` appear after they finish |
 | pi core has no job subsystem | Grep of pi 1.8.0 `dist/**/*.d.ts` for jobs: no matches |
 
 ## External documentation

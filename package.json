@@ -1,0 +1,46 @@
+{
+  "name": "gentle-pi-orca-status",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Accurate Orca agent status for gentle-shell sessions (requires gentle-pi)",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "orca",
+    "gentle-shell"
+  ],
+  "files": [
+    "src"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "harness": "node tools/session-harness.mjs",
+    "test": "node --test --experimental-strip-types test/manifest.test.mjs test/seam.test.mjs test/extension.test.mjs test/rollup.test.mjs test/rule.test.mjs test/wiring.test.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "gentle-pi": ">=5.1.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-tui": "*",
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MaxGB23/gentle-pi-orca-status.git"
+  },
+  "homepage": "https://github.com/MaxGB23/gentle-pi-orca-status#readme",
+  "bugs": {
+    "url": "https://github.com/MaxGB23/gentle-pi-orca-status/issues"
+  },
+  "author": "MaxGB23"
+}

@@ -1,3 +1,12 @@
 # Judge working records: markers and verdicts. Written before a round, deleted after its
 # adjudication is recorded (funky-judge-protocol rule 12). Never committed.
 .judge/
+
+# Build and install artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# Personal working notes: reflection and session experience, never part of the package.
+notes/
