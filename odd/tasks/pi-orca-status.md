@@ -528,11 +528,14 @@ no failing test (B). 71 tests green, harness 6/6.
   Identity-less hosts/tests keep the old unconditional reset (documented boundary; same-id stale
   shutdown on one instance is indistinguishable through event fields — pi 1.10 reload replaces the
   extension runner and cache, so the old shutdown reaches the old instance). Tests 90 → 96
-  (`test/extension.test.mjs` cases (ab)–(ag)), `docs/state-model.md` edge bullet.
-- **Issue #9 — marketplace listing** (T2, commit `2940989`): pi.dev listing is automatic via the
-  `pi-package` keyword (page https://pi.dev/packages/gentle-pi-orca-status shows 0.1.0); Gentle Hub
-  snapshot (`/data/gentle-hub.json`, synced_at 2026-12-12) predates publication with no entry yet and
-  discovery is eventual; README Community now links the pi packages gallery; issue #9 closed.
+  (`test/extension.test.mjs` cases (ab)–(ag)), `docs/state-model.md` edge bullet. Issue #7 is OPEN and
+  closes on the merge of PR #21.
+- **Issue #9 — marketplace listing** (T2, commit `2940989`): the gallery page
+  https://pi.dev/packages/gentle-pi-orca-status shows 0.1.0 (observed 2026-12-15); the installed pi
+  docs only say the `pi-package` keyword makes a package eligible for discovery, with no submission
+  step documented. The Gentle Hub entry was not observed in the pre-publication snapshot
+  (`/data/gentle-hub.json`, synced_at 2026-12-12) and discovery is eventual (no later snapshot
+  fetched); README Community now links the pi packages gallery; issue #9 closed.
 - Plan and judge record: `odd/tasks/session-guard-gallery.md` (J1 PAIR rounds 1 and 2, `.judge/`
   records gitignored).
 - J2 PAIR on the PR body (2026-12-15): 10 questions, 1 row (A=1, B=0), confirmed and fixed — the
@@ -540,3 +543,10 @@ no failing test (B). 71 tests green, harness 6/6.
   review `review-4876c8930008bdd5` (medium, readability+reliability) approved with two advisory
   suggestions, both fixed in `75562c7` (case (ab) checks the newer session widget list; comment on the
   `currentSessionId` clear in `resetSession()`).
+- J3 single closing audit (2026-12-15) on the closeout record `d728615`: 6 questions, 6 rows, all
+  confirmed and corrected (Gentle Hub wording limited to the pre-publication snapshot, #7 OPEN until
+  merge, ledger gallery wording aligned with the plan, J3/T3 cells named, gate results pinned to
+  `d728615`, pre-change citations marked with post-change anchors). Parent gates run at `d728615`:
+  `npm test` 96/96/0/0, `npm run typecheck` exit 0, `npm run check:sensitive` ->
+  `check-sensitive: 42 file(s) clean (1 skipped)`, `npm pack --dry-run` 8 files 13.5 kB. Follow-up RDD
+  review `review-3ce35b7e5eb69107` approved without advisories.

@@ -40,12 +40,14 @@ No published deliverable in this feature, so there is no J4 row.
 | T2 | S2 | inline — README Community mention of the pi packages gallery, Gentle Hub check, close issue #9, ledger log | 2940989 |
 | J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | 517f481 |
 | J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | c757e91 |
-| J3 | — | SINGLE closing audit when T1–T2 are done | the commit titled `docs(odd): record J3 closeout adjudication for session guard` (see `git log -- odd/tasks/session-guard-gallery.md`) |
-| T3 | S1, S2 | inline — record commits in this document and the ledger, run `npm test`, `npm run typecheck`, `npm run check:sensitive`, `npm pack --dry-run` (README changes; `CONTRIBUTING.md:13`) | closeout snapshot commit + the J3 record commit |
+| J3 | — | SINGLE closing audit when T1–T2 are done | the commit titled `docs(odd): record J3 closeout adjudication for session guard` (this record commit) |
+| T3 | S1, S2 | inline — record commits in this document and the ledger, run `npm test`, `npm run typecheck`, `npm run check:sensitive`, `npm pack --dry-run` (README changes; `CONTRIBUTING.md:13`) | closeout snapshot `d728615` + the `docs(odd): record J3 closeout adjudication for session guard` commit |
 
 ## Evidence and acceptance
 
 ### T1 — shutdown disarms only its own session (S1)
+
+Citations in C1, C4, C5, C8 and the acceptance target the tree at the J1 plan freeze `1fea12c` (pre-T1/T2). Post-change anchors in the frozen tree `d728615`: `src/index.ts:40` `readSessionId`, `:168` `session_start`, `:222` `session_shutdown`, `:129` `resetSession`; `test/extension.test.mjs:75/81` helpers, `:148` (l), `:197` (p), `:254` (s), `:316` (t), `:407` (y), `:425` (z); `README.md:122` now carries the pi.dev link.
 
 Claims this plan relies on:
 
@@ -143,6 +145,24 @@ Acceptance for T2:
 - Corrections applied without a second judged round on this prose artifact.
 - Native RDD review `review-4876c8930008bdd5` approvals: R2-001 (case (ab) now checks the newer session's widget list) and R2-002 (the `currentSessionId` clear in `resetSession()` is commented) fixed in `75562c7`.
 
+## Adjudication — J3 round 1
+
+- Round: `j3-session-guard-gallery` · checkpoint J3 · mode `SINGLE` · purpose `cover` · artifact commit `d72861531751ccfaaa52f20ef49f222ff4e796af` blob `b249f659cb209ee2ca0bf9a9527aa06853d3fae4` (`git rev-parse d728615:odd/tasks/session-guard-gallery.md`), range `cbbebb4..d728615`. The J3 audit was pending at that freeze; this section records it.
+- Judge: A `opencode-go/deepseek-v4.1-flash` (`jd-judge-a`). `questions_asked: 6`; `rows_returned: A=6`.
+- `verify`: decision `met`; result — parent ran at `d728615`: `npm test` (96 tests, 96 pass, 0 fail, 0 skipped), `npm run typecheck` (exit 0), `npm run check:sensitive` (`check-sensitive: 42 file(s) clean (1 skipped)`), `npm pack --dry-run` (8 files, 13.5 kB). Parent-run gates, not judge certifications.
+
+| Row | Verdict | Severity | Decided by |
+|---|---|---|---|
+| JD-A-001 | confirmed | WARNING | L6 and the ledger now say the Gentle Hub entry was not observed in the pre-publication snapshot (`synced_at 2026-12-12`); no later snapshot was fetched. |
+| JD-A-002 | confirmed | WARNING | The ledger entry now states issue #7 is OPEN and closes on the merge of PR #21. |
+| JD-A-003 | confirmed | WARNING | Ledger wording corrected to the observed page plus the docs' "eligible for discovery" (no documented submission step). |
+| JD-A-004 | confirmed | WARNING | The J3/T3 cells now name `d728615` and this record commit (which carries the title named in the cell); this section states the audit was pending at the freeze. |
+| JD-A-005 | confirmed | SUGGESTION | Gate results are now recorded against `d728615` itself; the unreachable pre-amend hash is gone. |
+| JD-A-006 | confirmed | WARNING | The plan now marks C1/C4/C5/C8/acceptance as citations of the J1 freeze `1fea12c` and lists the post-change anchors in `d728615`. |
+
+- Mapping `Qk` → rows: Q1 → JD-A-002, JD-A-004, JD-A-006; Q2 → JD-A-005; Q3 → JD-A-001, JD-A-003; Q4 → JD-A-005; Q5 → JD-A-001, JD-A-002, JD-A-004; Q6 → JD-A-003. No extras.
+- Corrections applied without a second judged round on this closeout record (record and wording fixes; no new premise).
+
 ## Log
 
 - **L1** (user, verbatim): "dale, vamos en ese orden, recuerda jueces, pero antes de jueces una exploracion para que tu plan sea lo mas acertado"
@@ -150,5 +170,6 @@ Acceptance for T2:
 - **L3** (evidence, 2026-12-15): explorer report `mxpaofw7-b-rj2o` supplied the code, pi 1.10.0 runtime, test and README facts cited in T1/T2.
 - **L4** (J1 round 1 adjudication, 2026-12-15): 8 questions, 11 rows (A=5, B=6); one row refuted (`dispose` ownership guard), one critical claim reduced to a written limitation (pi reload's new instance boundary), the rest confirmed and corrected in the plan. Verdict files in `.judge/j1-session-guard-gallery/` (gitignored).
 - **L5** (J1 round 2 adjudication, 2026-12-15): 6 questions, 5 rows (A=0, B=5), all confirmed or partial and corrected without a third round: C3 reload-build citations fixed, `readSessionId` try boundary specified, the identity-less-start boundary stated, the guard test scope worded, and the idempotent-disposer citation added. Verdict files in `.judge/j1-session-guard-gallery-r2/` (gitignored). Plan frozen for implementation.
-- **L6** (T1/T2 implementation, 2026-12-15): T1 in commit `d8239f1` (worker `gentle-ai-worker`, `mxpbh071-g-e1bx`): `readSessionId(ctx)` with one try/catch over the `sessionManager` getter and `getSessionId()`, `currentSessionId` overwritten on every `session_start`, `session_shutdown` returning before any side effect when the recorded id differs or is unreadable, and `resetSession()` clearing the record; worker observed RED (4 focused failures) then GREEN (27 focused, 96 full); the parent moved the id clear into `resetSession()` (so a disposed widget or a failed start also clears it) and re-ran `npm test` (96/96), `typecheck`, `check:sensitive` (42 files clean) and `npm pack --dry-run` (8 files, 13.4 kB). T2 in commit `2940989`: README Community links `https://pi.dev/packages/gentle-pi-orca-status`; Gentle Hub snapshot (`/data/gentle-hub.json`, `synced_at 2026-12-12`) predates publication and has no entry yet (discovery eventual, no schedule promised); issue #9 closed with the checklist evidence. README test count 90 → 96. Closeout gates re-run by the parent at the closeout commit `b52c7f0` (this doc-only amend only updates that sentence): `npm test` 96/96, `typecheck` exit 0, `check:sensitive` 42 files clean, `npm pack --dry-run` 8 files 13.5 kB.
+- **L6** (T1/T2 implementation, 2026-12-15): T1 in commit `d8239f1` (worker `gentle-ai-worker`, `mxpbh071-g-e1bx`): `readSessionId(ctx)` with one try/catch over the `sessionManager` getter and `getSessionId()`, `currentSessionId` overwritten on every `session_start`, `session_shutdown` returning before any side effect when the recorded id differs or is unreadable, and `resetSession()` clearing the record; worker observed RED (4 focused failures) then GREEN (27 focused, 96 full); the parent moved the id clear into `resetSession()` (so a disposed widget or a failed start also clears it) and re-ran `npm test` (96/96), `typecheck`, `check:sensitive` (42 files clean) and `npm pack --dry-run` (8 files, 13.4 kB). T2 in commit `2940989`: README Community links `https://pi.dev/packages/gentle-pi-orca-status`; the Gentle Hub entry was not observed in the pre-publication snapshot (`/data/gentle-hub.json`, `synced_at 2026-12-12`), the hub states discovery is eventual with no promised schedule, and no later snapshot was fetched; issue #9 closed with the checklist evidence. README test count 90 → 96. Closeout gates run by the parent at `d728615`: `npm test` 96/96, `typecheck` exit 0, `check:sensitive` 42 files clean, `npm pack --dry-run` 8 files 13.5 kB.
 - **L7** (J2 round 1 adjudication and RDD advisories, 2026-12-15): 10 questions, 1 row (A=1, B=0), confirmed and corrected in the PR body. Native review `review-4876c8930008bdd5` approved with two advisory suggestions; both fixed in `75562c7` (test (ab) checks the newer widget list; comment on the id clear). Verdict files in `.judge/j2-session-guard-gallery/` (gitignored).
+- **L8** (J3 round 1 adjudication and closeout gates, 2026-12-15): 6 questions, 6 rows (A=6), all confirmed and corrected as recorded above; parent ran at `d728615`: `npm test` 96/96/0/0, `typecheck` exit 0, `check:sensitive` 42 files clean (1 skipped), `npm pack --dry-run` 8 files 13.5 kB. Issue #9 closed; issue #7 is OPEN and closes on the merge of PR #21. Verdict file in `.judge/j3-session-guard-gallery/` (gitignored).
