@@ -96,9 +96,10 @@ export function createBusyRule(options: BusyRuleOptions): BusyRule {
 		reconcile(): void {
 			const rollup = options.rollup();
 			if (hasPendingWork(rollup)) {
-				// A raise that arrived after the host's settle — a late event, or a
-				// producer that splits the relabel pair across ticks — left the row
-				// terminal. Correct it now rather than waiting for the next publish.
+				// A raise that arrived after the host published — a late event, or a
+				// producer that splits the relabel pair across ticks — left the last
+				// host status without the counts (terminal, or `working` with the
+				// session name). Correct it now rather than waiting for the next publish.
 				if (!replaced && lastHost && isReplaceable(lastHost.state)) {
 					const host = { ...lastHost };
 					publishingCorrection = true;
