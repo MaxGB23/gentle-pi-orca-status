@@ -36,12 +36,12 @@ No published deliverable in this feature, so there is no J4 row.
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1 | inline — session identity guard in `src/index.ts`, tests in `test/extension.test.mjs`, docs `docs/state-model.md` | — |
+| T1 | S1 | inline — session identity guard in `src/index.ts`, tests in `test/extension.test.mjs`, docs `docs/state-model.md` edge bullet | — |
 | T2 | S2 | inline — README Community mention of the pi packages gallery, Gentle Hub check, close issue #9, ledger log | — |
 | J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | — |
 | J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | — |
 | J3 | — | SINGLE closing audit when T1–T2 are done | — |
-| T3 | S1, S2 | inline — record commits in this document and the ledger, run `npm test`, `npm run typecheck`, `npm run check:sensitive` | — |
+| T3 | S1, S2 | inline — record commits in this document and the ledger, run `npm test`, `npm run typecheck`, `npm run check:sensitive`, `npm pack --dry-run` (README changes; `CONTRIBUTING.md:13`) | — |
 
 ## Evidence and acceptance
 
@@ -51,40 +51,67 @@ Claims this plan relies on:
 
 - **C1** — `src/index.ts:149` registers `session_start(_event, ctx)` and ignores the event; `:153` calls `resetSession()`; the seam is installed from the widget factory at `:174-194` with `dispose` at `:186-192`. `src/index.ts:201-209` registers `session_shutdown(_event, ctx)`, ignores the event, captures only `hadSeam`, and unconditionally calls `resetSession()` (`:113` releases the row through `release()` `:95-111`, clears the revert timer, detaches subscriptions, disposes the seam, clears `publisher`/`rollup`, resets the rule) before clearing the widget.
 - **C2** — pi 1.10.0 event types: `SessionStartEvent` (`@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts:615-621`) carries `reason: "startup"|"reload"|"new"|"resume"|"fork"` and optional `previousSessionFile`; `SessionShutdownEvent` (`:677-682`) carries `reason: "quit"|"reload"|"new"|"resume"|"fork"` and optional `targetSessionFile`. Neither carries a session id; `ExtensionContext` (`:239-249`) exposes `sessionManager: ReadonlySessionManager`, whose `session-manager.d.ts:178` includes `getSessionId`, `getSessionFile` and `getSessionName`. Context getters assert the runner is active (`runner.js:628-652`, `assertActive` `:495-499`).
-- **C3** — pi 1.10.0 ordering: a reload awaits shutdown on the old runner (`agent-session.js:3168`) before invalidating it (`:3169`) and emitting the new `session_start` (`:3192`); session replacement tears down the outgoing runtime first (`agent-session-runtime.js:120-131`) and creates the new runtime after (`:156-162`, `:180-185`, `:226-231`, `:245-250`, `:262-267`, `:315-320`). No observed path delivers shutdown to a runner that already saw a newer `session_start`; the hazard stays latent as the ledger records (`odd/tasks/pi-orca-status.md:491-492`, L28).
+- **C3** — pi 1.10.0 ordering and instance boundary: a reload awaits shutdown on the old runner (`agent-session.js:3168`) before invalidating it (`:3169`), clears the extension cache (`resource-loader.js:378-381`, `clearExtensionCache()`), then builds a new `ExtensionRunner` (`agent-session.js:3139-3145`) and emits the new `session_start` (`:3192`); session replacement tears down the outgoing runtime first (`agent-session-runtime.js:120-131`) and creates the new runtime after (`:156-162`, `:180-185`, `:226-231`, `:245-250`, `:262-267`, `:315-320`). A delayed shutdown from an old runner reaches the old extension instance (its own closure state), not the new instance, so reload's reused session id does not disarm the newer instance. No observed path delivers shutdown to an instance that already saw a newer `session_start`; the hazard stays latent as the ledger records (`odd/tasks/pi-orca-status.md:491-492`, L28). Same-id stale shutdown on the *same* instance would be indistinguishable through the event payload (C2 has no correlation token) — a documented limitation, not guarded.
 - **C4** — tests: `start`/`shutdown` helpers pass only `{ type: ... }` (`test/extension.test.mjs:66-76`); lifecycle cases (l) `:139`, (p) `:188`, (s) `:245`, (s2) `:267`, (t) `:307`, (u) `:322`, (y) `:398`, (z) `:416`; (q) `:205-217` asserts the handler list. No test exercises a shutdown after a newer start or supplies a session identity.
-- **C5** — planned guard (minimal, fail-open):
-  - At `session_start`, capture the session id with a guarded read: `ctx.sessionManager.getSessionId()` inside try/catch; store it in the factory closure (`currentSessionId`). A host or test that exposes no `sessionManager` leaves it `undefined`.
-  - At `session_shutdown`, read the id the same way. If `currentSessionId` is set and the shutdown's id is not readable or differs from it, return before any side effect (no `resetSession()`, no widget clear, no row release) — the newer session keeps its wrapper. If `currentSessionId` is `undefined` (host without `sessionManager`, existing tests) or the ids match, keep today's unconditional reset and widget clear.
-  - A later `session_start` still calls `resetSession()` first (`src/index.ts:153`), so an ignored shutdown leaves no state beyond the next start.
-- **C6** — `docs/state-model.md` edge cases list receives one bullet: shutdown disarms only the session its context identifies; a shutdown with a different or unreadable id is ignored.
+- **C5** — planned guard (minimal, fail-open, with explicit lifecycle):
+  - Factory closure gains `let currentSessionId: string | undefined;`.
+  - Guarded read helper: `readSessionId(ctx)` wraps `ctx.sessionManager.getSessionId()` in try/catch and returns a non-empty string or `undefined`; a throwing `sessionManager` getter or a context without `sessionManager` yields `undefined` and never throws out of a handler.
+  - At `session_start`: call `resetSession()` first, then **always** assign `currentSessionId = readSessionId(ctx)` — a later start whose read fails overwrites an older id with `undefined`.
+  - At `session_shutdown`: when `currentSessionId !== undefined`, read the shutdown id; if it is unreadable or differs from `currentSessionId`, return before any side effect (no `resetSession()`, no widget clear, no row release). Otherwise run today's path — `resetSession()`, then `currentSessionId = undefined`, then the best-effort widget clear when `hadSeam`. When `currentSessionId === undefined` (host without `sessionManager`, existing tests, identity-less start), keep today's unconditional reset.
+  - Tradeoff (JD-B-003): with a recorded id, an unreadable shutdown is ignored on purpose — the newer session keeps its wrapper, and the next `session_start` calls `resetSession()` itself, while a process quit ends the extension. Cleanup on an unreadable ctx is given up in favour of S1's "a newer session keeps its wrapper".
+  - Widget dispose needs no guard change: `src/index.ts:186-192` already compares `disposeSeam === cleanup`; a stale dispose from an older widget calls only its own old `cleanup()` (an inactive seam disposer), never `resetSession()`, because `resetSession()` clears `disposeSeam` and a newer start installs a new `cleanup` as `disposeSeam` (JD-B-002 refuted by this fact; acceptance adds a test proving it).
+- **C6** — `docs/state-model.md` edge cases list receives one bullet: shutdown disarms only the session its context identifies; with a recorded session id, a shutdown with a different or unreadable id is ignored, and a start with no readable id clears the record.
 
 Acceptance for T1:
 
-- RED first, then GREEN in `test/extension.test.mjs` (extend the `makeCtx` fixture with an optional session id exposed as `ctx.sessionManager.getSessionId()`):
-  - start session `s1`, start again as `s2` (the existing re-entry path resets), then deliver shutdown with id `s1`: the newer session keeps its seam and widget — a host status published afterwards is still corrected and the widget is not cleared;
+- RED first, then GREEN in `test/extension.test.mjs` (extend the `makeCtx` fixture with an optional session id exposed as `ctx.sessionManager.getSessionId()`, including a throwing getter variant):
+  - start session `s1`, start again as `s2`, then deliver shutdown with id `s1`: the newer session keeps its seam and widget — a host status published afterwards is still corrected and the widget is not cleared;
   - shutdown with id matching the current session (`s2`) still resets and clears the widget (existing (l)/(t) semantics with an identity present);
-  - a shutdown whose context cannot read an id (getter throws or no `sessionManager`) after a start with an id is ignored, while the existing identity-less tests keep passing unchanged;
-  - attempts to read a throwing `sessionManager` getter do not throw out of either handler.
-- `npm test` and `npm run typecheck` green.
+  - start with id `s1`, then a start whose context has no `sessionManager` (or throws): `currentSessionId` becomes `undefined` and a subsequent identity-less shutdown resets as today;
+  - a shutdown whose context cannot read an id after a start with an id is ignored; a throwing `sessionManager` getter does not throw out of either handler;
+  - a stale widget dispose of the older widget after a newer start leaves the newer seam and widget intact (ownership check);
+  - existing identity-less tests keep passing unchanged.
+- `docs/state-model.md` edge bullet present and verified by reading the file.
+- `npm test`, `npm run typecheck`, `npm run check:sensitive` green.
 
 ### T2 — gallery listing and Gentle Hub (S2)
 
 Claims this plan relies on:
 
-- **C7** — the pi packages gallery is populated from npm automatically: `package.json` keywords include `pi-package` (measured via `npm view gentle-pi-orca-status keywords`), the pi docs say "The `pi-package` keyword makes an npm package eligible for discovery in the Pi package gallery" (`M:/Programs/npm/node_modules/@earendil-works/pi-coding-agent/docs/packages.md`), and the page `https://pi.dev/packages/gentle-pi-orca-status` exists showing version `0.1.0` (verified by the parent on 2026-12-15). There is no submission step.
+- **C7** — repo facts: `package.json` keywords include `pi-package` (`npm view gentle-pi-orca-status keywords` output includes it), and the installed pi docs say "The `pi-package` keyword makes an npm package eligible for discovery in the Pi package gallery" (`M:/Programs/npm/node_modules/@earendil-works/pi-coding-agent/docs/packages.md`); no submission step is documented there. Parent-verified external observation (2026-12-15, not corroborable from the repo): fetching `https://pi.dev/packages/gentle-pi-orca-status` returned a page showing version `0.1.0`. JD-B-005 wording corrected: "eligible by keyword" plus the fetched page, not a repo-provable "no submission step".
 - **C8** — README: `:24-26` "Status: published … on npm"; `:28-61` Install leads with the npm route; `:120-123` Community lists the Gentle Hub through the `gentle-shell-package` topic; a search finds no `pi.dev` mention in the README. The repository topics set are `gentle-pi`, `gentle-shell`, `gentle-shell-extension`, `gentle-shell-package`, `orca`, `pi-extension`, `pi-package`, `gentle-hub-project` (measured with `gh repo view`).
 - **C9** — no test pins README content or links: `test/manifest.test.mjs` never reads the README (only a comment at `:32`); a grep for README across `test/` finds only that comment.
-- **C10** — issue #9 checklist at freeze: 0.1.0 published (done), pi.dev listing present (verified, automatic), README Install switched to npm (done in PR #11), Gentle Hub confirmation (topics set; discovery eventual).
+- **C10** — issue #9 body at freeze has all four checkboxes unchecked (`gh issue view 9`, JD-A-005); the evidence behind them: `0.1.0` is published (`npm view`), the gallery page exists (parent fetch, C7), README Install already uses the npm route (`:24-26`, `:28-61`), topics set (`gh repo view`). T2 updates the checkboxes with this evidence and closes the issue.
+- **C11** — repository gate: `CONTRIBUTING.md:13` (echoed at `README.md:117`) requires `npm pack --dry-run` when the README changes; T2's README edit triggers it.
 
 Acceptance for T2:
 
 - `README.md` Community section gains the pi packages gallery link `https://pi.dev/packages/gentle-pi-orca-status` beside the Gentle Hub line; no other README change.
 - Parent checks the Gentle Hub page on the web and records the result (listed vs discovery eventual); if absent, the record says it is eventual and leaves the box unchecked.
+- Attend the repository gate after the README change: `npm run check:sensitive` and `npm pack --dry-run` green (C11).
 - Issue #9 is updated with the verified checkboxes and closed; ledger entry in `odd/tasks/pi-orca-status.md` records the evidence.
+
+## Adjudication — J1 round 1
+
+- Round: `j1-session-guard-gallery` · checkpoint J1 · mode `PAIR` · purpose `refute` · artifact commit `1fea12c0aeda68eb4b71df334969b8b1020bc97b` blob `162dbd0839a1622da883c765da24250a82d2a79c` (`git rev-parse 1fea12c:odd/tasks/session-guard-gallery.md`).
+- Judges: A `opencode-go/deepseek-v4.1-flash` (`jd-judge-a`), B `opencode-go/muse-spark-1.3-contributor` (`jd-judge-b`). `questions_asked: 8`; `rows_returned: A=5, B=6`.
+- `verify`: decision `met`; result — parent read the cited source lines and blob before the launch (`git rev-parse HEAD:odd/tasks/session-guard-gallery.md` → `162dbd08…`, exit 0; line reads of `src/index.ts`, `types.d.ts`, `agent-session.js`, `agent-session-runtime.js`, `README.md`, `test/extension.test.mjs`). No gate certified by a judge.
+
+| Row | Verdict | Severity | Decided by |
+|---|---|---|---|
+| JD-A-001, JD-B-001 | omission confirmed; disarm claim refuted for pi 1.10 | CRITICAL (plan gap) | pi reload clears the extension cache and builds a new `ExtensionRunner` (`resource-loader.js:378-381`, `agent-session.js:3139-3145`) after invalidating the old runner, so a delayed shutdown reaches the old instance only and cannot disarm the newer instance. The plan now states the same-id limitation (events expose no correlation token) and guards different/unreadable ids. |
+| JD-B-002 | refuted | — | `src/index.ts:186-192` already scopes reset to `disposeSeam === cleanup`; a stale old-widget dispose runs only its old `cleanup()` (inactive seam). Acceptance adds a test proving it. |
+| JD-B-003 | confirmed as intended tradeoff | WARNING | With a recorded id, an unreadable shutdown is ignored so the newer wrapper survives; the next start resets and a quit ends the process. Documented in C5. |
+| JD-B-004, JD-A-002 | confirmed | WARNING | C5 now always overwrites `currentSessionId` at every start and clears it on an accepted shutdown; acceptance adds the identity-less-start-after-identified test. |
+| JD-B-005 | confirmed | WARNING | C7 and C10 split repo facts from parent-verified external observations. |
+| JD-B-006, JD-A-003, JD-A-004, JD-A-005 | confirmed | SUGGESTION/WARNING | Acceptance adds the docs bullet check and the stale-dispose test; T3 and T2 add `npm pack --dry-run` (`CONTRIBUTING.md:13`); C10 now states the issue checkboxes are unchecked at freeze. |
+
+- Mapping `Qk` → rows: Q1 → no row; Q2 → no row; Q3 → JD-B-005; Q4 → JD-A-005; Q5 → JD-A-001, JD-B-001; Q6 → JD-B-006, JD-A-003, JD-A-004; Q7 → JD-A-002, JD-B-002, JD-B-003, JD-B-004; Q8 → no row. No extras.
+- Corrections applied in this commit; a second judged round attacks them under rule 6.
 
 ## Log
 
 - **L1** (user, verbatim): "dale, vamos en ese orden, recuerda jueces, pero antes de jueces una exploracion para que tu plan sea lo mas acertado"
 - **L2** (scope decision): the owner approved the assistant's proposal to take #7 and #9 next in one small PR, then #5; judges and native RDD stay in the loop, with an exploration before the plan.
 - **L3** (evidence, 2026-12-15): explorer report `mxpaofw7-b-rj2o` supplied the code, pi 1.10.0 runtime, test and README facts cited in T1/T2.
+- **L4** (J1 round 1 adjudication, 2026-12-15): 8 questions, 11 rows (A=5, B=6); one row refuted (`dispose` ownership guard), one critical claim reduced to a written limitation (pi reload's new instance boundary), the rest confirmed and corrected in the plan. Verdict files in `.judge/j1-session-guard-gallery/` (gitignored).
