@@ -55,7 +55,7 @@ Claims this plan relies on:
 - **C3** — provenance: `decide` stores `lastHost = { ...status }` (`src/rule.ts:82`) and, when it corrects, `replaced = { ...status }` (`src/rule.ts:91`); the revert republishes `replaced` when work drains (`src/rule.ts:113-118`); `takeReplaced` (`src/rule.ts:126-131`) hands it back on shutdown/reload; `reset` (`src/rule.ts:121-124`) clears both. With `working` replaceable, draining republishes the host's own last status. A host status the rule does not correct clears the provenance (`src/rule.ts:84-89`): under the extended whitelist a host `working` while work is pending **is** corrected and becomes the stored provenance — including a host payload identical to our correction; draining then republishes that host payload, never an older `done`/`idle`, and a non-replaceable state (`blocked`, `error`, `clear`) still clears the provenance so nothing is reverted. This keeps guard 1 provenance-based: value equality still never enters the comparison.
 - **C4** — `reconcile` (`src/rule.ts:95-119`): the late-raise branch gates on `!replaced && lastHost && isTerminal(lastHost.state)` (`src/rule.ts:101`). It must also accept a `working` `lastHost`, otherwise a raise arriving mid-turn after a host `working` publish is not corrected until the next host publish.
 - **C5** — invariants preserved: `error`, `blocked` and `clear` still pass through untouched (`test/rule.test.mjs:52-57`, `test/rule.test.mjs:103-109`); a host status with nothing pending still passes through; `decide` stays pure and does not mutate the host status (`test/rule.test.mjs:64-70`).
-- **C6** — the issue's phrase "the S14 option recorded in the ledger" has no source outside the verbatim quote in S1: the explorer searched `odd/tasks/pi-orca-status.md`, `odd/tasks/release-prep.md` and `docs/*.md` and found none, and a tree-wide grep finds S14 only in this document's quote and notes. The issue text itself is the requirement; the plan does not cite S14 wording.
+- **C6** — the issue's phrase "the S14 option recorded in the ledger" has no source in the pre-existing tree: the explorer searched `odd/tasks/pi-orca-status.md`, `odd/tasks/release-prep.md` and `docs/*.md` and found none; a tree-wide grep matches S14 only inside this document (the S1 verbatim quote at line 16, this claim at line 58, and the L3 log entry). The issue text itself is the requirement; the plan does not cite S14 wording.
 
 Acceptance for T1:
 
@@ -78,7 +78,7 @@ Claims this plan relies on:
 - **C7** — `src/index.ts:174` calls `ctx.ui.setWidget(WIDGET_KEY, (tui) => { ... })` with no options argument; the default placement is `aboveEditor` (`@earendil-works/pi-coding-agent@1.10.0/dist/core/extensions/types.d.ts:53-58`), while the installed overload accepts an options third argument (`types.d.ts:119-121`).
 - **C8** — pi 1.10.0 interactive mode: `renderWidgets` (`.../dist/modes/interactive/interactive-mode.js:2119-2124`) renders the above-editor container with `spacerWhenEmpty=true, leadingSpacer=true` and the below-editor container with `(false, false)`; `renderWidgetContainer` (`:2126-2138`) adds `new Spacer(1)` when the above container is empty, and a leading `Spacer(1)` when it has widgets. `init` calls `renderWidgets()` once at `:779` ("Initialize with default spacer"). Consequence: the above-editor container carries **one blank row either way** — empty (default spacer) or holding a widget that renders `[]` (leading spacer + zero lines). Moving the extension widget to `belowEditor` therefore does **not** remove the blank line above the editor (JD-A-001).
 - **C9** — no test asserts the widget placement/options: the test UI mock's `setWidget(key, content)` ignores a third argument (`test/extension.test.mjs:56`) and only the key is asserted (`test/extension.test.mjs:114-117`). The TUI factory path stays the only route to `tui.terminal` (`README.md:51-52`, `docs/architecture.md:45`).
-- **C10** — the blank-line record: `odd/tasks/pi-orca-status.md:489-490` (L28) notes the `render: () => []` widget costs a blank line above the editor; no literal `B-007` entry exists outside this document's S2 quote and notes (a tree-wide case-insensitive grep matches only `JD-B-007`, an unrelated test-citation finding at `odd/tasks/release-prep.md:117`).
+- **C10** — the blank-line record: `odd/tasks/pi-orca-status.md:489-490` (L28) notes the `render: () => []` widget costs a blank line above the editor; no literal judge identifier for that note exists in the pre-existing tree: a tree-wide case-insensitive grep for the identifier matches only the unrelated finding `JD-B-007` at `odd/tasks/release-prep.md:117` and occurrences inside this document (the S2 verbatim quote and this claim).
 
 Acceptance for T2 (revised after J1 round 1):
 
@@ -103,9 +103,26 @@ Acceptance for T2 (revised after J1 round 1):
 
 - Mapping `Qk` → rows: Q1 → JD-A-003, JD-A-004, JD-A-005, JD-B-002, JD-B-003; Q2 → JD-A-005; Q3 → JD-A-002, JD-A-006, JD-B-004; Q4 → no row; Q5 → JD-A-001; Q6 → JD-A-001, JD-A-002, JD-B-001; Q7 → JD-B-001; Q8 → no row. No row was deferred; no extra row was returned.
 
+## Adjudication — J1 round 2
+
+- Round: `j1-status-polish-r2` · checkpoint J1 · mode `PAIR` · purpose `refute` · artifact commit `f79f636f687a2d88a2539221af7a38627038d8a0` blob `a45d5c97e5df50a889243af61d443168efa68123` (`git rev-parse f79f636:odd/tasks/status-polish.md`).
+- Scope (rule 6): corrections made after round 1; round 1 deferred no row.
+- Judges: A `opencode-go/deepseek-v4.1-flash` (`jd-judge-a`), B `opencode-go/muse-spark-1.3-contributor` (`jd-judge-b`). `questions_asked: 6`; `rows_returned: A=3, B=0`.
+- `verify`: decision `met`; result — parent re-read the corrected citation lines and the blob before the launch (`git rev-parse HEAD:odd/tasks/status-polish.md` → `a45d5c97…`, exit 0; `sed` line reads, exit 0). No gate certified by a judge.
+
+| Row | Verdict | Severity | Decided by |
+|---|---|---|---|
+| JD-A-001 | confirmed | WARNING | C10's sweep matched the claim's own line; reworded to name both in-document occurrences (S2 quote and the claim itself). |
+| JD-A-002 | confirmed | WARNING | L4 miscounted duplicate pairs and flattened a compound verdict; reworded below (four duplicate pairs, six distinct findings, guard-1 part partial). |
+| JD-A-003 | confirmed | SUGGESTION | C6 wording omitted the L3 log occurrence; corrected to name the three in-document lines. |
+
+- Mapping `Qk` → rows: Q1 → no row; Q2 → no row; Q3 → no row; Q4 → no row; Q5 → JD-A-002; Q6 → JD-A-001, JD-A-003. No deferred rows; no extras.
+- These round-2 corrections are applied without a third judged round (funky-judge-protocol rule 6 cap of two rounds per artifact); each is a wording/record fix with no new premise.
+
 ## Log
 
 - **L1** (user, verbatim): "dale, arranca con esos, pero apoyate de funky judge, para revisar el plan antes de implementar y atacar afirmaciones falsas, ademas de subagentes verify cuando sea necesario y rdd, esto es nativo de odd, los jueces son adiciones mias"
 - **L2** (scope decision): the owner approved the assistant's proposal to start the 0.2.0 batch with issues #8 and #6 in one small PR (then #7, #5, and #15 separately).
 - **L3** (evidence, 2026-12-15): explorer report `mxp8rp2p-2-ltpi` mapped the pipeline facts and pi sources now cited in T1/T2; it found no `S14` occurrence in the tree.
-- **L4** (J1 round 1 adjudication, 2026-12-15): 10 rows across 8 questions; all 10 confirmed (two as duplicates across judges). T2 rewritten from a `belowEditor` placement change to an evidence-backed acceptance because pi's above-editor container adds the blank row even when empty; T1 acceptance now lists `test/rule.test.mjs:83-92` and restates guard 1; citation ranges and two self-referential sweeps corrected. Verdict files were written to `.judge/j1-status-polish/` (gitignored) after both judges returned.
+- **L4** (J1 round 1 adjudication, 2026-12-15): 10 rows across 8 questions; four cross-judge duplicate pairs (JD-A-002/JD-B-001, JD-A-003/JD-B-003, JD-A-004/JD-B-002, JD-A-006/JD-B-004), six distinct findings; the guard-1 part of JD-A-002/JD-B-001 was judged partial, the rest confirmed. T2 rewritten from a `belowEditor` placement change to an evidence-backed acceptance because pi's above-editor container adds the blank row even when empty; T1 acceptance now lists `test/rule.test.mjs:83-92` and restates guard 1; citation ranges and two self-referential sweeps corrected. Verdict files were written to `.judge/j1-status-polish/` (gitignored) after both judges returned.
+- **L5** (J1 round 2 adjudication, 2026-12-15): 6 questions, 3 rows (A=3, B=0), all confirmed: C10 and C6 self-matching sweep wording and L4 duplicate count corrected directly under the two-round cap. Verdict files in `.judge/j1-status-polish-r2/` (gitignored). Plan froze for implementation at the round-2-corrected commit.
