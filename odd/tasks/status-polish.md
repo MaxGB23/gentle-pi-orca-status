@@ -38,11 +38,11 @@ No published deliverable in this feature, so there is no J4 row.
 | ID | Specs | Route | Commit |
 |---|---|---|---|
 | T1 | S1 | inline — rule change in `src/rule.ts`, tests in `test/rule.test.mjs` and `test/extension.test.mjs`, docs `README.md`, `docs/state-model.md`, ledger log | — |
-| T2 | S2 | inline — widget registration in `src/index.ts`, options assertion in `test/extension.test.mjs`, docs note | — |
+| T2 | S2 | inline — evidence-backed acceptance decision (no source change): ledger log, `docs/architecture.md` note, close issue #6 with the pi source citations | — |
 | J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | — |
 | J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | — |
 | J3 | — | SINGLE closing audit when T1–T2 are done | — |
-| T3 | S1, S2 | inline — record commits in this document, update the ledger, run `npm test`, `npm run typecheck`, `npm run check:sensitive` | — |
+| T3 | S1, S2 | inline — record commits in this document, update the ledger and issues #6/#8, run `npm test`, `npm run typecheck`, `npm run check:sensitive` | — |
 
 ## Evidence and acceptance
 
@@ -50,12 +50,12 @@ No published deliverable in this feature, so there is no J4 row.
 
 Claims this plan relies on:
 
-- **C1** — `src/rule.ts:57-58`: `isTerminal` is `state === "done" || state === "idle"`; `decide` (`src/rule.ts:78-94`) corrects only `isTerminal(status.state) && hasPendingWork(rollup)`, so a host `working` with pending work is forwarded unchanged (its message stays `getSessionName()`, `docs/state-model.md:91-92`).
-- **C2** — `src/rule.ts:71-76`: `correctionFor` builds `{ ...status, state: "working", message: describeRollup(rollup) }`; `describeRollup` is `src/rollup.ts:122-127` (e.g. `"2 subagents, 1 job"`). Extending the replaceable whitelist to `working` reuses this payload with the state unchanged — no new state, no identity change (`src/seam.ts:57-59` copies only `state` and `message`).
-- **C3** — provenance (`src/rule.ts:62-68`): `decide` stores `replaced = { ...status }` before correcting. With `working` replaceable, draining work republishes the host's own `working` message; `takeReplaced` (`src/rule.ts:129-133`) hands it back on shutdown/reload; `reset` clears it. A newer host `working` while busy replaces the stored provenance, so a later drain restores that newer host status, never an older one (guard 1 stays provenance-based).
-- **C4** — `reconcile` (`src/rule.ts:98-118`): the late-raise branch corrects only when `lastHost` is terminal (`isTerminal(lastHost.state)` at `src/rule.ts:103-104`); it must also accept a `working` `lastHost`, otherwise a raise arriving mid-turn after a host `working` publish is not corrected until the next host publish.
-- **C5** — invariants preserved: `error`, `blocked` and `clear` still pass through untouched (`test/rule.test.mjs:52-57`, `test/rule.test.mjs:103`); a host status with nothing pending still passes through; `decide` stays pure and does not mutate the host status (`test/rule.test.mjs:66-72`).
-- **C6** — the issue's phrase "the S14 option recorded in the ledger" is **not** verifiable in this tree: the explorer searched `odd/tasks/pi-orca-status.md`, `odd/tasks/release-prep.md` and `docs/*.md` before this document existed and found no `S14` occurrence; the only `S14` text in the tree at this commit is the verbatim issue quote in S1. The issue text itself is the requirement; the plan does not cite S14 wording.
+- **C1** — `src/rule.ts:57-58`: `isTerminal` is `state === "done" || state === "idle"`. `decide` (`src/rule.ts:80-93`) corrects only when `isTerminal(status.state) && hasPendingWork(rollup)` (`src/rule.ts:84`), so a host `working` with pending work is forwarded unchanged and its message stays the session name (`docs/state-model.md:91-92`).
+- **C2** — `src/rule.ts:73-77`: `correctionFor` builds `{ ...status, state: "working", message: describeRollup(rollup) }`; `describeRollup` is `src/rollup.ts:122-128` (e.g. `"2 subagents, 1 job"`). Extending the replaceable whitelist to `working` reuses this payload with the state unchanged — no new state, no identity change (`src/seam.ts:53-59` copies only `state` and `message`).
+- **C3** — provenance: `decide` stores `lastHost = { ...status }` (`src/rule.ts:82`) and, when it corrects, `replaced = { ...status }` (`src/rule.ts:91`); the revert republishes `replaced` when work drains (`src/rule.ts:113-118`); `takeReplaced` (`src/rule.ts:126-131`) hands it back on shutdown/reload; `reset` (`src/rule.ts:121-124`) clears both. With `working` replaceable, draining republishes the host's own last status. A host status the rule does not correct clears the provenance (`src/rule.ts:84-89`): under the extended whitelist a host `working` while work is pending **is** corrected and becomes the stored provenance — including a host payload identical to our correction; draining then republishes that host payload, never an older `done`/`idle`, and a non-replaceable state (`blocked`, `error`, `clear`) still clears the provenance so nothing is reverted. This keeps guard 1 provenance-based: value equality still never enters the comparison.
+- **C4** — `reconcile` (`src/rule.ts:95-119`): the late-raise branch gates on `!replaced && lastHost && isTerminal(lastHost.state)` (`src/rule.ts:101`). It must also accept a `working` `lastHost`, otherwise a raise arriving mid-turn after a host `working` publish is not corrected until the next host publish.
+- **C5** — invariants preserved: `error`, `blocked` and `clear` still pass through untouched (`test/rule.test.mjs:52-57`, `test/rule.test.mjs:103-109`); a host status with nothing pending still passes through; `decide` stays pure and does not mutate the host status (`test/rule.test.mjs:64-70`).
+- **C6** — the issue's phrase "the S14 option recorded in the ledger" has no source outside the verbatim quote in S1: the explorer searched `odd/tasks/pi-orca-status.md`, `odd/tasks/release-prep.md` and `docs/*.md` and found none, and a tree-wide grep finds S14 only in this document's quote and notes. The issue text itself is the requirement; the plan does not cite S14 wording.
 
 Acceptance for T1:
 
@@ -63,30 +63,49 @@ Acceptance for T1:
   - a host `working` with pending work is corrected to `working` with the counts message (state unchanged, identity preserved);
   - a host `working` with `EMPTY_ROLLUP` still passes through untouched;
   - `blocked`, `error`, `clear` with pending work still pass through;
-  - a newer host `working` while busy replaces the stored provenance and draining restores that host `working` status;
+  - a newer host `working` while busy replaces the stored provenance (`test/rule.test.mjs:94-100` restated: draining republishes the host `working` status, never the earlier `done`);
+  - a host echo identical to the correction (`test/rule.test.mjs:83-92` restated): draining republishes the host's own payload, not the earlier `done`; separately, a `blocked` host status after a correction still clears provenance so draining publishes nothing;
   - a late raise with a `working` `lastHost` publishes the correction;
   - draining restores the host's `working` message; `takeReplaced` returns the replaced `working` status.
 - `test/extension.test.mjs`: an integration case where the host publishes `working` mid-turn with pending work forwards the counts message and restores the host message on drain.
-- Existing tests updated only where the new rule changes their premise (`test/rule.test.mjs:52-57` and `:94-100`).
+- Existing tests whose premise changes under the new whitelist: `test/rule.test.mjs:52-57`, `:83-92` and `:94-100` (all three listed; the first frozen acceptance missed two of them, see adjudication).
 - Docs: `README.md` "What it changes" table gains the mid-turn row; `docs/state-model.md` replaceable-state bullet and publish description updated.
 
-### T2 — no blank line above the editor (S2)
+### T2 — the blank line above the editor (S2)
 
 Claims this plan relies on:
 
-- **C7** — `src/index.ts:174` calls `ctx.ui.setWidget(WIDGET_KEY, (tui) => { ... })` with no options argument; the default placement is `aboveEditor` (`@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts:55-58`), while the installed overload accepts an options third argument (`types.d.ts:119-121`).
-- **C8** — pi's interactive mode renders the above-editor container with `spacerWhenEmpty=true, leadingSpacer=true` (`.../dist/modes/interactive/interactive-mode.js:2122`) and the below-editor container with `(false, false)` (`:2123`). `renderWidgetContainer` adds `new Spacer(1)` when empty and a leading spacer when widgets exist (`:2128-2136`), so the above-editor container always adds one blank row; a widget at `belowEditor` that renders `[]` adds no row.
-- **C9** — no existing test asserts the widget placement/options: the test UI mock's `setWidget(key, content)` ignores a third argument (`test/extension.test.mjs:56`) and only the key is asserted (`test/extension.test.mjs:114-117`). The TUI factory path must stay the same: it is the only route to `tui.terminal` (`README.md:51-53`, `docs/architecture.md:45`).
-- **C10** — the blank-line record: `odd/tasks/pi-orca-status.md:489-490` (L28) notes the `render: () => []` widget costs a blank line above the editor; no literal `B-007` entry exists for it in this tree (the only `B-007` match is the unrelated `JD-B-007` in `odd/tasks/release-prep.md:117`).
+- **C7** — `src/index.ts:174` calls `ctx.ui.setWidget(WIDGET_KEY, (tui) => { ... })` with no options argument; the default placement is `aboveEditor` (`@earendil-works/pi-coding-agent@1.10.0/dist/core/extensions/types.d.ts:53-58`), while the installed overload accepts an options third argument (`types.d.ts:119-121`).
+- **C8** — pi 1.10.0 interactive mode: `renderWidgets` (`.../dist/modes/interactive/interactive-mode.js:2119-2124`) renders the above-editor container with `spacerWhenEmpty=true, leadingSpacer=true` and the below-editor container with `(false, false)`; `renderWidgetContainer` (`:2126-2138`) adds `new Spacer(1)` when the above container is empty, and a leading `Spacer(1)` when it has widgets. `init` calls `renderWidgets()` once at `:779` ("Initialize with default spacer"). Consequence: the above-editor container carries **one blank row either way** — empty (default spacer) or holding a widget that renders `[]` (leading spacer + zero lines). Moving the extension widget to `belowEditor` therefore does **not** remove the blank line above the editor (JD-A-001).
+- **C9** — no test asserts the widget placement/options: the test UI mock's `setWidget(key, content)` ignores a third argument (`test/extension.test.mjs:56`) and only the key is asserted (`test/extension.test.mjs:114-117`). The TUI factory path stays the only route to `tui.terminal` (`README.md:51-52`, `docs/architecture.md:45`).
+- **C10** — the blank-line record: `odd/tasks/pi-orca-status.md:489-490` (L28) notes the `render: () => []` widget costs a blank line above the editor; no literal `B-007` entry exists outside this document's S2 quote and notes (a tree-wide case-insensitive grep matches only `JD-B-007`, an unrelated test-citation finding at `odd/tasks/release-prep.md:117`).
 
-Acceptance for T2:
+Acceptance for T2 (revised after J1 round 1):
 
-- `src/index.ts:174` passes `{ placement: "belowEditor" }` as the third argument; the seam installation, publisher wiring, dispose and shutdown-clear paths are otherwise unchanged.
-- `test/extension.test.mjs` mock records the third argument and case (j) asserts `{ placement: "belowEditor" }`; cases (j), (k), (l), (t), (u) keep passing.
-- The visual result follows from the pi source cited in C8; a real-pane confirmation on a running gentle-shell + Orca session stays the owner's check and is recorded as such in the ledger note.
+- S2's Expected allows "or an explicit decision that the line is accepted". Since the blank row is pi's default above-editor spacer (`interactive-mode.js:779, 2122, 2128-2136`), present with or without the extension, and no extension API removes it, the decision is **accept the line**.
+- Deliverables: append the evidence and the acceptance decision to the ledger log (`odd/tasks/pi-orca-status.md`); add the note beside the widget route in `docs/architecture.md`; close issue #6 with these citations.
+- No change to `src/index.ts`: passing `{ placement: "belowEditor" }` would change nothing observable and would be dead configuration; no new test asserts a negative the repo cannot observe.
+
+## Adjudication — J1 round 1
+
+- Round: `j1-status-polish` · checkpoint J1 · mode `PAIR` · purpose `refute` · artifact commit `b45c73d243422f939590ca4a5e67c3c40e8b7f66` blob `a14cdd8e0ee5d9d48719229b175a576d51e5afca` (`git rev-parse b45c73d:odd/tasks/status-polish.md`).
+- Judges: A `opencode-go/deepseek-v4.1-flash` (`jd-judge-a`), B `opencode-go/muse-spark-1.3-contributor` (`jd-judge-b`), global agent registry. `questions_asked: 8`; `rows_returned: A=6, B=4`.
+- `verify`: decision `met` (plan carries citations and a test contract); result — parent ran, before the launch, `git rev-parse b45c73d:odd/tasks/status-polish.md` (output `a14cdd8e…`, exit 0) and read the cited source lines (`sed`/`awk`, exit 0). No gate was certified by a judge; the suite runs in T3.
+
+| Row | Verdict | Severity | Decided by |
+|---|---|---|---|
+| JD-A-001 | confirmed | CRITICAL | pi 1.10.0 `interactive-mode.js:2122, 2128-2136, 779`: above-editor container always adds `Spacer(1)`; moving to `belowEditor` does not remove the line. T2 rewritten as explicit acceptance (S2 allows it), no source change. |
+| JD-A-002, JD-B-001 | confirmed (omission); guard-1 claim partial | CRITICAL | `test/rule.test.mjs:83-92` premise flips under the working whitelist (deterministic: `published.length` becomes 1, not 0). Guard 1 stays provenance-based: a replaceable host `working` becomes the provenance, so a drain restores the host's own payload; a non-replaceable state still clears it. The post-drain `working` state is unchanged from pre-existing pass-through for that host input; no new state. Acceptance now lists all three tests. |
+| JD-A-004, JD-B-002 | confirmed | WARNING | expression `isTerminal(lastHost.state)` is at `src/rule.ts:101`, not `:103-104`. C4 corrected. |
+| JD-A-003, JD-B-003 | confirmed | WARNING | ranges corrected: `replaced = { ...status }` at `src/rule.ts:91`; `takeReplaced` `126-131`; `correctionFor` `73-77`; `describeRollup` `src/rollup.ts:122-128`; mutation test `test/rule.test.mjs:64-70`. |
+| JD-A-005 | confirmed | SUGGESTION | `decide` spans `src/rule.ts:80-93`; corrected in C1/C2. |
+| JD-A-006, JD-B-004 | confirmed | SUGGESTION | self-referential sweep wording; C6/C10 reworded to "outside this document's own quote and notes". |
+
+- Mapping `Qk` → rows: Q1 → JD-A-003, JD-A-004, JD-A-005, JD-B-002, JD-B-003; Q2 → JD-A-005; Q3 → JD-A-002, JD-A-006, JD-B-004; Q4 → no row; Q5 → JD-A-001; Q6 → JD-A-001, JD-A-002, JD-B-001; Q7 → JD-B-001; Q8 → no row. No row was deferred; no extra row was returned.
 
 ## Log
 
 - **L1** (user, verbatim): "dale, arranca con esos, pero apoyate de funky judge, para revisar el plan antes de implementar y atacar afirmaciones falsas, ademas de subagentes verify cuando sea necesario y rdd, esto es nativo de odd, los jueces son adiciones mias"
 - **L2** (scope decision): the owner approved the assistant's proposal to start the 0.2.0 batch with issues #8 and #6 in one small PR (then #7, #5, and #15 separately).
 - **L3** (evidence, 2026-12-15): explorer report `mxp8rp2p-2-ltpi` mapped the pipeline facts and pi sources now cited in T1/T2; it found no `S14` occurrence in the tree.
+- **L4** (J1 round 1 adjudication, 2026-12-15): 10 rows across 8 questions; all 10 confirmed (two as duplicates across judges). T2 rewritten from a `belowEditor` placement change to an evidence-backed acceptance because pi's above-editor container adds the blank row even when empty; T1 acceptance now lists `test/rule.test.mjs:83-92` and restates guard 1; citation ranges and two self-referential sweeps corrected. Verdict files were written to `.judge/j1-status-polish/` (gitignored) after both judges returned.
