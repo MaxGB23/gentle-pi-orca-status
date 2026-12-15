@@ -74,7 +74,11 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
   acceptance was also unreachable without a real publish. Commit: —
 - **T3** — pin the trimmed surface in `test/manifest.test.mjs` with one assertion:
   `assert.deepEqual(pkg.files, ["src"])`. Acceptance: the suite fails when a `docs` entry returns.
-  Commit: —
+  Commit: `0acecd1`.
+- **T7** — the publish task, after the merge (D6): write the release skill for this repo adapted from the
+  two siblings' release skills (exploration in flight), configure the npm trusted publisher for this
+  repository and workflow, then a tag-triggered publish with `id-token: write`; decide `--provenance`
+  there (both siblings avoided it). Extra guards only with an observed failure (S7). Commit: —
 - **T4** — DROPPED as overengineering (S7): pinning CI runner labels to exact images and SHA-pinning
   actions. No observed failure it prevents.
 - **T5** — README/docs polish at T7: recompute the numbers the README states (today only the test total,
@@ -82,10 +86,6 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
 - **T6** — decided Option B (owner, L5): a minimal `CONTRIBUTING.md` — issue first for behaviour changes,
   the local commands, conventional commits in one logical change, a scope note, and no DCO, CLA or
   labels. Everything else from the siblings is dropped (S6, S7). Commit: `6a0df25`.
-- **T7** — deferred to the publish task, and it starts only after the branch merges (D6): configure the
-  npm trusted publisher for this repository and workflow, then a tag-triggered publish with
-  `id-token: write`; decide `--provenance` there (both siblings avoided it). Any extra guard
-  (tag==version check, dry-run step) is added at T7 only if it prevents an observed failure (S7). Commit: —
 - **T8** — deferred to the backlog session (obs 1942). Commit: —
 
 ## Adjudication — round `r1-release-prep`
