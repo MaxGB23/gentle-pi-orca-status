@@ -512,3 +512,9 @@ no failing test (B). 71 tests green, harness 6/6.
   "unchanged" scope, the two inverted guard-1 expectations, the new `reconcile` publish path, the
   `docs/architecture.md` Decider row, and `Closes #8` marked as closing on merge; the stale late-raise
   comment in `src/rule.ts` fixed in `4e8a847`.
+- J3 single closing audit (2026-12-15) on the closeout record `9051125`: 6 questions, 8 rows, all confirmed
+  and corrected (ledger commit named in T1/T2 cells, T3/J3 record commits and gate runs recorded, pre-T1
+  citations marked, S14 wording fixed, J2 mapping fixed). This record commit carries the J3 adjudication.
+  Issue #6 closed after T2; issue #8 is open and closes on the merge of PR #20.
+- Closeout gates run by the parent at `9051125`: `npm test` 90 tests / 90 pass / 0 fail / 0 skipped,
+  `npm run typecheck` exit 0, `npm run check:sensitive` -> `check-sensitive: 41 file(s) clean (1 skipped)`.

@@ -37,25 +37,25 @@ No published deliverable in this feature, so there is no J4 row.
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1 | inline — rule change in `src/rule.ts`, tests in `test/rule.test.mjs` and `test/extension.test.mjs`, docs `README.md`, `docs/state-model.md`, ledger log | 3a30596 |
-| T2 | S2 | inline — evidence-backed acceptance decision (no source change): ledger log, `docs/architecture.md` note, close issue #6 with the pi source citations | cb49f72 |
+| T1 | S1 | inline — rule change in `src/rule.ts`, tests in `test/rule.test.mjs` and `test/extension.test.mjs`, docs `README.md`, `docs/state-model.md`, ledger log | 3a30596 (ledger in 67774bc) |
+| T2 | S2 | inline — evidence-backed acceptance decision (no source change): ledger log, `docs/architecture.md` note, close issue #6 with the pi source citations | cb49f72 (issue #6 closed; ledger in 67774bc) |
 | J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | 39c16b0 |
 | J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | 7314c9d |
-| J3 | — | SINGLE closing audit when T1–T2 are done | — |
-| T3 | S1, S2 | inline — record commits in this document, update the ledger and issues #6/#8, run `npm test`, `npm run typecheck`, `npm run check:sensitive` | snapshot: this closeout commit (see `git log -- odd/tasks/status-polish.md`) |
+| J3 | — | SINGLE closing audit when T1–T2 are done | the commit titled `docs(odd): record J3 closeout adjudication` (see `git log -- odd/tasks/status-polish.md`) |
+| T3 | S1, S2 | inline — record commits in this document, update the ledger and issues #6/#8, run `npm test`, `npm run typecheck`, `npm run check:sensitive` | 9051125 (Tasks cells) and the `docs(odd): record J3 closeout adjudication` commit (ledger, T3/J3 evidence) |
 
 ## Evidence and acceptance
 
 ### T1 — counts in the `working` message (S1)
 
-Claims this plan relies on:
+Claims this plan relies on (C1–C5 cite the tree at the J1 freeze `f79f636`, before T1 `3a30596`; post-T1 anchors: `isReplaceable` `src/rule.ts:58`, `correctionFor` `74`, `replaced = { ...status }` `92`, the reconcile gate `103`, and the restated tests at `test/rule.test.mjs:65`, `96`, `119`):
 
 - **C1** — `src/rule.ts:57-58`: `isTerminal` is `state === "done" || state === "idle"`. `decide` (`src/rule.ts:80-93`) corrects only when `isTerminal(status.state) && hasPendingWork(rollup)` (`src/rule.ts:84`), so a host `working` with pending work is forwarded unchanged and its message stays the session name (`docs/state-model.md:91-92`).
 - **C2** — `src/rule.ts:73-77`: `correctionFor` builds `{ ...status, state: "working", message: describeRollup(rollup) }`; `describeRollup` is `src/rollup.ts:122-128` (e.g. `"2 subagents, 1 job"`). Extending the replaceable whitelist to `working` reuses this payload with the state unchanged — no new state, no identity change (`src/seam.ts:53-59` copies only `state` and `message`).
 - **C3** — provenance: `decide` stores `lastHost = { ...status }` (`src/rule.ts:82`) and, when it corrects, `replaced = { ...status }` (`src/rule.ts:91`); the revert republishes `replaced` when work drains (`src/rule.ts:113-118`); `takeReplaced` (`src/rule.ts:126-131`) hands it back on shutdown/reload; `reset` (`src/rule.ts:121-124`) clears both. With `working` replaceable, draining republishes the host's own last status. A host status the rule does not correct clears the provenance (`src/rule.ts:84-89`): under the extended whitelist a host `working` while work is pending **is** corrected and becomes the stored provenance — including a host payload identical to our correction; draining then republishes that host payload, never an older `done`/`idle`, and a non-replaceable state (`blocked`, `error`, `clear`) still clears the provenance so nothing is reverted. This keeps guard 1 provenance-based: value equality still never enters the comparison.
 - **C4** — `reconcile` (`src/rule.ts:95-119`): the late-raise branch gates on `!replaced && lastHost && isTerminal(lastHost.state)` (`src/rule.ts:101`). It must also accept a `working` `lastHost`, otherwise a raise arriving mid-turn after a host `working` publish is not corrected until the next host publish.
 - **C5** — invariants preserved: `error`, `blocked` and `clear` still pass through untouched (`test/rule.test.mjs:52-57`, `test/rule.test.mjs:103-109`); a host status with nothing pending still passes through; `decide` stays pure and does not mutate the host status (`test/rule.test.mjs:64-70`).
-- **C6** — the issue's phrase "the S14 option recorded in the ledger" has no source in the pre-existing tree: the explorer searched `odd/tasks/pi-orca-status.md`, `odd/tasks/release-prep.md` and `docs/*.md` and found none; a tree-wide grep matches S14 only inside this document (the S1 verbatim quote at line 16, this claim at line 58, and the L3 log entry). The issue text itself is the requirement; the plan does not cite S14 wording.
+- **C6** — the issue's phrase "the S14 option recorded in the ledger" has no source in the pre-existing tree at the J1 freeze `f79f636`: the explorer searched `odd/tasks/pi-orca-status.md`, `odd/tasks/release-prep.md` and `docs/*.md` and found none. At the implementation closeout a tree-wide grep for that phrase only matches inside this document (the S1 verbatim quote and later notes) and in the ledger heading added by T3 (`odd/tasks/pi-orca-status.md:497`). The issue text itself is the requirement; the plan does not cite S14 wording.
 
 Acceptance for T1:
 
@@ -130,18 +130,39 @@ Acceptance for T2 (revised after J1 round 1):
 | JD-B-001 | confirmed | WARNING | "state and identity are unchanged" was false as written; the body now scopes the unchanged state to the `working` input and keeps the terminal → `working` correction as before. |
 | JD-B-002 | confirmed | WARNING | The two inverted guard-1 expectations (`published.length` 0 → 1 for the host echo and a newer host `working`) are now stated in the body. |
 | JD-B-003 | confirmed | SUGGESTION | `reconcile` on a `working` `lastHost` is a new publish path; the stale `src/rule.ts` comment was corrected in code (`4e8a847`) and the body states the new path. |
-| JD-B-004 | confirmed | SUGGESTION | `Closes #8` now reads "on merge"; the J2/J3 commit cells are filled in this record. |
+| JD-B-004 | confirmed | SUGGESTION | `Closes #8` now reads "on merge"; the J2/J3 commit cells are filled by the record commits that carry their adjudication — the J2 cell in `9051125`, the J3 cell in the `docs(odd): record J3 closeout adjudication` commit. |
 | JD-A-001 | confirmed | SUGGESTION | The T1 docs line now names the `docs/architecture.md` Decider row that T1 changed. |
 
-- Mapping `Qk` → rows: Q1 → no row; Q2 → JD-B-004; Q3 → JD-B-003; Q4 → JD-B-001; Q5 → no row; Q6 → no row; Q7 → no row; Q8 → no row; Q9 → no row; Q10 → JD-B-002, JD-B-003, JD-B-004. No deferred rows; no extras.
+- Mapping `Qk` → rows: Q1 → no row; Q2 → JD-B-004; Q3 → JD-B-003; Q4 → JD-B-001; Q5 → JD-A-001; Q6 → no row; Q7 → no row; Q8 → no row; Q9 → no row; Q10 → JD-B-002, JD-B-003, JD-B-004. No deferred rows; no extras.
 - Corrections applied without a second judged round on this prose artifact (no new premise introduced).
+
+## Adjudication — J3 round 1
+
+- Round: `j3-status-polish` · checkpoint J3 · mode `SINGLE` · purpose `cover` · artifact commit `90511251d2a2f793c8d8950a316f5fb39678aa68` blob `e29429adb2c4f8bd5257d13993187c59d4b2a8dd` (`git rev-parse 9051125:odd/tasks/status-polish.md`), range `21aac3e..9051125`.
+- Judge: A `opencode-go/deepseek-v4.1-flash` (`jd-judge-a`). `questions_asked: 6`; `rows_returned: A=8`.
+- `verify`: decision `met`; result — parent ran at `9051125`: `npm test` (90 tests, 90 pass, 0 fail, 0 skipped), `npm run typecheck` (exit 0, `tsc --noEmit`), `npm run check:sensitive` (`check-sensitive: 41 file(s) clean (1 skipped)`). Parent-run gates, not judge certifications.
+
+| Row | Verdict | Severity | Decided by |
+|---|---|---|---|
+| JD-A-001 | confirmed | WARNING | Ledger commit `67774bc` is now named in the T1/T2 commit cells. |
+| JD-A-002 | confirmed | WARNING | T3's cell now names `9051125` and the J3 closeout record commit; this record and the ledger carry the T3/J3 evidence. |
+| JD-A-003 | confirmed | WARNING | The T1 claims are now marked as pre-T1 citations at J1 freeze `f79f636`, with post-T1 anchors listed. |
+| JD-A-004 | confirmed | WARNING | C6 and L3 reworded: the pre-existing tree at `f79f636` had no S14; at closeout the occurrences are this document's and the ledger heading at `odd/tasks/pi-orca-status.md:497`. |
+| JD-A-005 | confirmed | WARNING | JD-B-004's fact now names the commits that fill the J2/J3 cells (`9051125` and the J3 closeout record commit). |
+| JD-A-006 | confirmed | WARNING | L6 names the worker and parent runs; L8 records the parent-run gates at `9051125` (after `4e8a847`). |
+| JD-A-007 | confirmed | SUGGESTION | J2 mapping now assigns Q5 → JD-A-001. |
+| JD-A-008 | confirmed | WARNING | The ledger gains a closeout/J3 entry and records issue #8 as open until the PR merges. |
+
+- Mapping `Qk` → rows: Q1 → JD-A-001; Q2 → JD-A-004; Q3 → no row; Q4 → JD-A-006; Q5 → JD-A-007; Q6 → JD-A-001, JD-A-002, JD-A-005, JD-A-008. No extras.
+- Corrections applied without a second judged round on this closeout record (wording and record fixes; no new premise).
 
 ## Log
 
 - **L1** (user, verbatim): "dale, arranca con esos, pero apoyate de funky judge, para revisar el plan antes de implementar y atacar afirmaciones falsas, ademas de subagentes verify cuando sea necesario y rdd, esto es nativo de odd, los jueces son adiciones mias"
 - **L2** (scope decision): the owner approved the assistant's proposal to start the 0.2.0 batch with issues #8 and #6 in one small PR (then #7, #5, and #15 separately).
-- **L3** (evidence, 2026-12-15): explorer report `mxp8rp2p-2-ltpi` mapped the pipeline facts and pi sources now cited in T1/T2; it found no `S14` occurrence in the tree.
+- **L3** (evidence, 2026-12-15): explorer report `mxp8rp2p-2-ltpi` mapped the pipeline facts and pi sources now cited in T1/T2; it found no `S14` occurrence in the pre-existing files (the ledger heading added later by T3 and this document's own text are the only occurrences).
 - **L4** (J1 round 1 adjudication, 2026-12-15): 10 rows across 8 questions; four cross-judge duplicate pairs (JD-A-002/JD-B-001, JD-A-003/JD-B-003, JD-A-004/JD-B-002, JD-A-006/JD-B-004), six distinct findings; the guard-1 part of JD-A-002/JD-B-001 was judged partial, the rest confirmed. T2 rewritten from a `belowEditor` placement change to an evidence-backed acceptance because pi's above-editor container adds the blank row even when empty; T1 acceptance now lists `test/rule.test.mjs:83-92` and restates guard 1; citation ranges and two self-referential sweeps corrected. Verdict files were written to `.judge/j1-status-polish/` (gitignored) after both judges returned.
 - **L5** (J1 round 2 adjudication, 2026-12-15): 6 questions, 3 rows (A=3, B=0), all confirmed: C10 and C6 self-matching sweep wording and L4 duplicate count corrected directly under the two-round cap. Verdict files in `.judge/j1-status-polish-r2/` (gitignored). Plan froze for implementation at the round-2-corrected commit.
-- **L6** (T1/T2 implementation, 2026-12-15): T1 in commit `3a30596` (worker `gentle-ai-worker`, `mxp9o8e1-7-cl6q`): `isTerminal` → `isReplaceable` (`done`/`idle`/`working`) in `src/rule.ts`; RED 7 failing cases first, then GREEN; suite 83 → 90 tests, `npm run typecheck` clean, `npm run check:sensitive` 41 files clean. T2 in commit `cb49f72`: evidence-backed acceptance of pi's default above-editor spacer in `docs/architecture.md`; issue #6 closed with the pi citations.
+- **L6** (T1/T2 implementation, 2026-12-15): T1 in commit `3a30596` (worker `gentle-ai-worker`, `mxp9o8e1-7-cl6q`): `isTerminal` → `isReplaceable` (`done`/`idle`/`working`) in `src/rule.ts`; the worker observed RED (7 failing cases, 42 focused tests) then GREEN, and reported `npm test` 90/90 and `npm run typecheck` exit 0; the parent re-ran `npm test` (90/90), `typecheck` and `check:sensitive` (41 files clean) on that tree. T2 in commit `cb49f72`: evidence-backed acceptance of pi's default above-editor spacer in `docs/architecture.md`; issue #6 closed with the pi citations. Ledger and Tasks evidence in `67774bc`.
 - **L7** (J2 round 1 adjudication, 2026-12-15): 10 questions, 5 rows (A=1, B=4), all confirmed and corrected: body scope of "unchanged" fixed, inverted guard-1 expectations and the new reconcile publish path stated, `docs/architecture.md` Decider row named under T1, `Closes #8` marked as closing on merge, and the stale `src/rule.ts` late-raise comment fixed in `4e8a847`. Verdict files in `.judge/j2-status-polish/` (gitignored).
+- **L8** (J3 round 1 adjudication and T3 gates, 2026-12-15): 6 questions, 8 rows (A=8), all confirmed and corrected as recorded above; parent ran at `9051125`: `npm test` 90/90/0/0, `npm run typecheck` exit 0, `npm run check:sensitive` → `check-sensitive: 41 file(s) clean (1 skipped)`. Issue #6 closed after T2; issue #8 is open and closes on the PR merge. Verdict file in `.judge/j3-status-polish/` (gitignored).
