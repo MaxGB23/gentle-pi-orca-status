@@ -36,7 +36,7 @@ No published deliverable in this feature, so there is no J4 row.
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1 | inline — session identity guard in `src/index.ts`, tests in `test/extension.test.mjs`, docs `docs/state-model.md` edge bullet | d8239f1 |
+| T1 | S1 | inline — session identity guard in `src/index.ts`, tests in `test/extension.test.mjs`, docs `docs/state-model.md` edge bullet | d8239f1 (follow-up 75562c7) |
 | T2 | S2 | inline — README Community mention of the pi packages gallery, Gentle Hub check, close issue #9, ledger log | 2940989 |
 | J1 | — | PAIR judges on this plan before the first source write (`funky-judge-protocol`, `before-code`) | 517f481 |
 | J2 | — | PAIR judges on the claim-bearing change before the PR opens (`funky-judge-protocol`, `open-change`) | — |
@@ -129,6 +129,20 @@ Acceptance for T2:
 - Mapping `Qk` → rows: Q1 → JD-B-R2-01; Q2 → JD-B-R2-01, JD-B-R2-05; Q3 → JD-B-R2-02, JD-B-R2-03; Q4 → JD-B-R2-04, JD-B-R2-05; Q5 → no row; Q6 → no row. No extras.
 - These corrections are applied without a third judged round (rule 6 cap of two rounds per artifact); each is a citation, wording or boundary statement, with no new premise beyond the cited source facts.
 
+## Adjudication — J2 round 1
+
+- Round: `j2-session-guard-gallery` · checkpoint J2 · mode `PAIR` · purpose `refute` · artifact `notes/pr-session-guard.md` (untracked, `commit: none`), sha256 `fa21fad5e512bdeba6b348c79403bcb345d6c6b78dfa47ee925e933193b96ade` (`sha256sum notes/pr-session-guard.md`), describing range `cbbebb4..fa655a1`.
+- Judges: A `opencode-go/deepseek-v4.1-flash` (`jd-judge-a`), B `opencode-go/muse-spark-1.3-contributor` (`jd-judge-b`). `questions_asked: 10`; `rows_returned: A=1, B=0`.
+- `verify`: decision `met`; result — parent ran before the launch: `npm test` (96 tests, 96 pass, 0 fail, 0 skipped), `npm run typecheck` (exit 0), `npm run check:sensitive` (`check-sensitive: 42 file(s) clean (1 skipped)`), `npm pack --dry-run` (8 files, 13.4 kB). Parent-run gates, not judge certifications.
+
+| Row | Verdict | Severity | Decided by |
+|---|---|---|---|
+| JD-A-001 | confirmed | WARNING | The body's "listing is automatic" overstated the premise; reworded to state the observed page (0.1.0) and the docs' "eligible for discovery" wording with no documented submission step. |
+
+- Mapping `Qk` → rows: Q1 → no row; Q2 → no row; Q3 → no row; Q4 → no row; Q5 → no row; Q6 → no row; Q7 → no row; Q8 → JD-A-001; Q9 → no row; Q10 → no row. No extras.
+- Corrections applied without a second judged round on this prose artifact.
+- Native RDD review `review-4876c8930008bdd5` approvals: R2-001 (case (ab) now checks the newer session's widget list) and R2-002 (the `currentSessionId` clear in `resetSession()` is commented) fixed in `75562c7`.
+
 ## Log
 
 - **L1** (user, verbatim): "dale, vamos en ese orden, recuerda jueces, pero antes de jueces una exploracion para que tu plan sea lo mas acertado"
@@ -137,3 +151,4 @@ Acceptance for T2:
 - **L4** (J1 round 1 adjudication, 2026-12-15): 8 questions, 11 rows (A=5, B=6); one row refuted (`dispose` ownership guard), one critical claim reduced to a written limitation (pi reload's new instance boundary), the rest confirmed and corrected in the plan. Verdict files in `.judge/j1-session-guard-gallery/` (gitignored).
 - **L5** (J1 round 2 adjudication, 2026-12-15): 6 questions, 5 rows (A=0, B=5), all confirmed or partial and corrected without a third round: C3 reload-build citations fixed, `readSessionId` try boundary specified, the identity-less-start boundary stated, the guard test scope worded, and the idempotent-disposer citation added. Verdict files in `.judge/j1-session-guard-gallery-r2/` (gitignored). Plan frozen for implementation.
 - **L6** (T1/T2 implementation, 2026-12-15): T1 in commit `d8239f1` (worker `gentle-ai-worker`, `mxpbh071-g-e1bx`): `readSessionId(ctx)` with one try/catch over the `sessionManager` getter and `getSessionId()`, `currentSessionId` overwritten on every `session_start`, `session_shutdown` returning before any side effect when the recorded id differs or is unreadable, and `resetSession()` clearing the record; worker observed RED (4 focused failures) then GREEN (27 focused, 96 full); the parent moved the id clear into `resetSession()` (so a disposed widget or a failed start also clears it) and re-ran `npm test` (96/96), `typecheck`, `check:sensitive` (42 files clean) and `npm pack --dry-run` (8 files, 13.4 kB). T2 in commit `2940989`: README Community links `https://pi.dev/packages/gentle-pi-orca-status`; Gentle Hub snapshot (`/data/gentle-hub.json`, `synced_at 2026-12-12`) predates publication and has no entry yet (discovery eventual, no schedule promised); issue #9 closed with the checklist evidence. README test count 90 → 96.
+- **L7** (J2 round 1 adjudication and RDD advisories, 2026-12-15): 10 questions, 1 row (A=1, B=0), confirmed and corrected in the PR body. Native review `review-4876c8930008bdd5` approved with two advisory suggestions; both fixed in `75562c7` (test (ab) checks the newer widget list; comment on the id clear). Verdict files in `.judge/j2-session-guard-gallery/` (gitignored).

@@ -535,3 +535,8 @@ no failing test (B). 71 tests green, harness 6/6.
   discovery is eventual; README Community now links the pi packages gallery; issue #9 closed.
 - Plan and judge record: `odd/tasks/session-guard-gallery.md` (J1 PAIR rounds 1 and 2, `.judge/`
   records gitignored).
+- J2 PAIR on the PR body (2026-12-15): 10 questions, 1 row (A=1, B=0), confirmed and fixed — the
+  gallery wording now states the observed page instead of claiming an automatic process. Native RDD
+  review `review-4876c8930008bdd5` (medium, readability+reliability) approved with two advisory
+  suggestions, both fixed in `75562c7` (case (ab) checks the newer session widget list; comment on the
+  `currentSessionId` clear in `resetSession()`).
