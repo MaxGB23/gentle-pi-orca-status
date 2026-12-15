@@ -25,6 +25,26 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm test
+      - name: check the tag matches the package version
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package.json version $VERSION" >&2
+            exit 1
+          fi
+      - name: gate the packed set
+        run: |
+          npm pack --dry-run --json > "$RUNNER_TEMP/pack.json"
+          node -e '
+          const d = require(process.env.RUNNER_TEMP + "/pack.json");
+          const files = Object.values(d)[0].files.map((f) => f.path).sort();
+          const want = ["LICENSE", "README.md", "package.json", "src/index.ts", "src/rollup.ts", "src/rule.ts", "src/seam.ts", "src/wiring.ts"].sort();
+          if (JSON.stringify(files) !== JSON.stringify(want)) {
+            console.error("unexpected packed set:", files);
+            process.exit(1);
+          }
+          console.log("packed set ok:", files.join(", "));
+          '
       - name: stage publish
         env:
           TAG: ${{ github.ref_name }}

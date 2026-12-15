@@ -28,8 +28,9 @@ test("S9: host package is a star peer and there is no dependencies object", () =
   assert.equal(pkg.dependencies, undefined);
 });
 
-test("S2: the tarball ships src only", () => {
-  // npm always adds README.md, LICENSE and package.json; docs/ and the images stay in the repo.
+test("S2: package.json files lists src only", () => {
+  // npm adds README.md, LICENSE and package.json to the tarball on its own. This pins the manifest list
+  // so docs/ and the images never re-enter it.
   assert.deepEqual(pkg.files, ["src"]);
 });
 

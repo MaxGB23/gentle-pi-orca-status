@@ -52,9 +52,11 @@ publish` does not repeat it.
 
 1. **Tag the gated commit.** `git tag vX.Y.Z && git push origin vX.Y.Z`.
 2. **CI stages.** `.github/workflows/release.yml` triggers on `push: tags: ['v*']`, holds `id-token:
-   write` and no npm token, and runs `npm stage publish --access public --json`. It never publishes for
-   real. If it fails, read `npm stage list` before anything else: a failed report does not undo a stage,
-   so do not re-push the tag.
+   write` and no npm token, checks that the tag equals the `package.json` version, gates the packed set
+   (the 8 files above), picks the npm dist-tag (`next` for a prerelease tag, `latest` otherwise), and runs
+   `npm stage publish --access public --tag <dist-tag> --json`. It never publishes for real. If it fails,
+   read `npm stage list` before anything else: a failed report does not undo a stage, so do not re-push
+   the tag.
 3. **Review the staged candidate** with the owner's live login: `npm stage list`, `npm stage view <id>`,
    `npm stage download <id>` into a scratch directory, `tar -tzf` the tarball, and compare its `sha1`
    with the `shasum` printed by `npm stage list`. The packed set must be the 8 files of the gate.

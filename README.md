@@ -69,10 +69,11 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 - It does not set a row state directly: no Orca plugin API method can, and the only writer on the row
   path is the OSC report Orca already parses.
 - It does not persist job history; gentle-shell keeps jobs in memory only.
-- It does not touch herdr, and it does not depend on it. `herdr:busy` is a name gentle-shell gave one of
-  its event channels; gentle-shell emits that channel in every session, Orca included, and this package
-  only listens to it. The name is gentle-shell's, not a dependency: this package depends on gentle-shell's
-  status path and on Orca's OSC 7501 parsing, and on nothing else.
+- It does not touch herdr, and it does not depend on it. `herdr:busy` is a channel name gentle-pi (the
+  gentle-shell runtime, in its `gentle-agents` extension) chose for one of its event channels; gentle-pi
+  emits that channel in every session, Orca included, and this package only listens to it. The name is
+  gentle-shell's, not a dependency: this package depends on gentle-shell's status path and on Orca's
+  OSC 7501 parsing, and on nothing else.
 
 ## Docs
 
