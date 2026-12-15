@@ -1,8 +1,9 @@
 # Release prep: packaging trim, CI gates and contribution policy
 
 Plan for finishing `gentle-pi-orca-status` before T7 (publish). It records what is already true, what
-remains, the claims a judge can falsify, and the adjudication of round `r1-release-prep`. Nothing below
-is implemented yet except where a row says `Commit:`.
+remains, the claims a judge can falsify, and the adjudications of rounds `r1-release-prep` and
+`r2-release-prep`. A task whose row carries a `Commit:` has landed; the rest is pending, and every open
+item is named as such.
 
 ## Specs
 
@@ -40,7 +41,7 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
 | D6 | `main` lacks `src/`, `docs/install-local.md` and `docs/images/readme-main.jpeg`. Six of the seven docs the README links already exist on `main`, so the docs table resolves now; only the `docs/install-local.md` link and the image resolve after merge. The branch is ahead of `main` and gets further ahead with every commit (`git rev-list --count main..HEAD`: 43 at `43b8511`). | `git ls-tree -r --name-only main` |
 | D7 | `package.json` declares neither `engines` nor `scripts.prepublishOnly`. | read `package.json` |
 | D8 | The host floors are: `@earendil-works/pi-coding-agent@1.10.0` declares `engines.node >=22.19.0`; `gentle-pi@5.3.0` declares `^22.19.0 \|\| >=23.6.0` (installed `node_modules`). Their intersection is gentle-pi's range: `^22.19.0 \|\| >=23.6.0`. | `node_modules/*/package.json` |
-| D9 | Neither sibling project uses DCO or CLA. Both require issue-first; `funky-secure` labels an issue `status:approved` before it is workable, names the branch pattern `type/description`, requires one `type:*` label and runs `pr-policy` on pushes to `main`. | `M:/funky-forge-v2/CONTRIBUTING.md:6-24`; `M:/funky-secure-v2/CONTRIBUTING.md:39-42,69-71,80-81,145` |
+| D9 | Neither sibling project uses DCO or CLA. Both require issue-first; `funky-secure` labels an issue `status:approved` before it is workable, names the branch pattern `type/description`, requires one `type:*` label and runs `pr-policy` on pushes to `main`. | the sibling repositories' `CONTRIBUTING.md` (github.com/MaxGB23/funky-forge, github.com/MaxGB23/funky-secure), read in the owner's checkouts; those paths are local to that machine and not reproducible from this repo |
 | D10 | npm always includes `README.md` and `LICENSE` in the tarball regardless of `files`. | npm docs "Developers" |
 | D11 | Whether npmjs.com renders a relative README image path was not verified here (the page answers 403 through Cloudflare); both sibling packages ship their image inside the tarball and use a relative path, so that evidence does not decide it. | `curl` attempt; `npm view funky-secure readme` |
 
@@ -76,10 +77,13 @@ Numbers carry their measuring command; re-run it, they drift with every edit.
   `assert.deepEqual(pkg.files, ["src"])`. Acceptance: the suite fails when a `docs` entry returns.
   Commit: `0acecd1`.
 - **T7** — the publish task, after the merge (D6). Done so far: `.agents/skills/release/SKILL.md` and
-  `.github/workflows/release.yml` (staging over OIDC, tag trigger, no `--provenance`, no helper scripts),
-  commit `b38f76b`. Remaining and owner-side: configure the npm trusted publisher for this repository and
-  workflow, claim the package with a first `npm stage publish`, then tag the merged commit. Commit of the
-  skill and workflow: `b38f76b`.
+  `.github/workflows/release.yml` (staging over OIDC, tag trigger, tag==version check, packed-set gate,
+  dist-tag `next` for prerelease tags, no `--provenance`, no helper scripts), commit `b38f76b`, corrected
+  in `093260d` (dist-tag) and by the advisory pass in `8e61f42` (tag==version check, packed-set gate).
+  Remaining and owner-side, in this order: claim the package with
+  a first `npm stage publish` (the trusted publisher can only be configured once the package exists),
+  then configure the trusted publisher on npmjs.com for this repository and workflow `release.yml`, then
+  tag the merged commit. Commit of the skill and workflow: `b38f76b`.
 - **T4** — DROPPED as overengineering (S7): pinning CI runner labels to exact images and SHA-pinning
   actions. No observed failure it prevents.
 - **T5** — README/docs polish at T7: recompute the numbers the README states (today only the test total,
