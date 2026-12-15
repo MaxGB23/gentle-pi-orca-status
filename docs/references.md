@@ -53,12 +53,12 @@ install cannot supply.
 | `agent_before_settle` is the actionable pre-settle hook | `dist/core/extensions/types.d.ts:826-828,1261`; `agent_settled` is notification-only |
 | The reporter dedupes by payload | `dist/modes/interactive/program-status-reporter.js:96-99` returns early when the new status stringifies identically to the last one, and the cache holds the pre-wrapper status |
 
-## gentle-pi: pending work
+## gentle-pi: channels, jobs and task facts this package relies on
 
 | Claim | Evidence |
 |---|---|
 | `herdr:busy` is computed from the subagent task store only | `lib/herdr-busy.ts:29-45`; computed at `extensions/gentle-agents.ts:2537`, emitted at `:2533`, `:2539`, `:2541`, `:2542` and `:3784` (channel constant `HERDR_BUSY_CHANNEL = "herdr:busy"` at `lib/herdr-busy.ts:10`) |
-| Jobs are absent from that channel, not invisible to herdr | They reach `gentle-pi:herdr-desktop:jobs` (`extensions/gentle-agents.ts:1328`), so the upstream defect is channel-specific |
+| Jobs are absent from that channel, not invisible to gentle-pi | They reach `gentle-pi:herdr-desktop:jobs` (`extensions/gentle-agents.ts:1328`). This package reads `herdr:busy` for subagents only (`src/wiring.ts:9` `HERDR_BUSY_CHANNEL`) and takes jobs from `gentle-ai:jobs-sidebar` (`src/wiring.ts:10` `JOBS_CHANNEL`, consumed in `src/rollup.ts:86`) |
 | Job model is `command \| monitor`, statuses `running \| exited \| stopped \| failed` | `lib/background-jobs.ts:101-105` |
 | Job records are memory-only | `lib/background-jobs.ts:151` (`new Map<string, JobRecord>()`; `:150` is the factory) |
 | Job logs are temp files, deleted at `session_shutdown` | `extensions/gentle-agents.ts:1313,3716-3749`; child at `:451,467-471` |
