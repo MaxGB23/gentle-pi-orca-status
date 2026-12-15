@@ -82,6 +82,9 @@ forwarded.
       therefore be lost, and the next one must still be correct.
 - [ ] pi's reporter drops a status identical to the previous one (`dist/modes/interactive/program-status-reporter.js:96-99`),
       so the wrapper must not rely on re-sending the same payload to be seen.
+- [ ] Shutdown disarms only the session its context identifies: with a recorded session id, a
+      shutdown whose context id is different or unreadable is ignored; a start with no readable id
+      clears the record, and shutdowns then reset unconditionally (documented boundary).
 
 ## What pi actually publishes (verified 2026-12-15, pi 1.9.0)
 

@@ -47,7 +47,7 @@ function makePi() {
 
 // pi invokes the widget factory with the live TUI, so the fake does the same and
 // keeps the widget calls for the assertions.
-function makeCtx({ terminal, mode = "tui", hasUI = true }) {
+function makeCtx({ terminal, mode = "tui", hasUI = true, sessionId, throwingSessionManager = false }) {
   const widgets = [];
   const ctx = {
     mode,
@@ -60,6 +60,15 @@ function makeCtx({ terminal, mode = "tui", hasUI = true }) {
       },
     },
   };
+  if (throwingSessionManager) {
+    Object.defineProperty(ctx, "sessionManager", {
+      get() {
+        throw new Error("extension runner is not active");
+      },
+    });
+  } else if (sessionId !== undefined) {
+    ctx.sessionManager = { getSessionId: () => sessionId };
+  }
   return { ctx, widgets };
 }
 
@@ -444,4 +453,105 @@ test("(aa) a host working published mid-turn carries the counts and restores the
     { app: calls[1].app, state: calls[1].state, message: calls[1].message },
     { app: "gentle-shell", state: "working", message: "orchestrator" },
   );
+});
+
+// T1 / S1: shutdown disarms only the session its context identifies.
+test("(ab) a stale shutdown with an older session id leaves the newer seam and widget intact", () => {
+  const pi = makePi();
+  const first = makeTerminal();
+  const second = makeTerminal();
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, makeCtx({ terminal: first.terminal, sessionId: "s1" }).ctx);
+  const { ctx: secondCtx } = makeCtx({ terminal: second.terminal, sessionId: "s2" });
+  start(pi, secondCtx);
+  const stale = makeCtx({ terminal: second.terminal, sessionId: "s1" });
+  shutdown(pi, stale.ctx);
+  assert.notEqual(second.terminal.setProgramStatus, second.original, "the newer seam must survive");
+  assert.equal(stale.widgets.length, 0, "the newer widget must not be cleared");
+  pi.events.emit("herdr:busy", { active: true, label: "2 subagents running" });
+  second.terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  assert.equal(second.calls.at(-1).state, "working", "the newer session still corrects host status");
+});
+
+test("(ac) a shutdown with the matching session id resets and clears the widget", () => {
+  const pi = makePi();
+  const { terminal, calls, original } = makeTerminal();
+  const { ctx, widgets } = makeCtx({ terminal, sessionId: "s1" });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  assert.equal(calls.at(-1).state, "working");
+  shutdown(pi, ctx);
+  assert.equal(terminal.setProgramStatus, original, "the seam must be disposed");
+  assert.equal(widgets.at(-1).content, undefined, "the widget must be cleared");
+  assert.equal(calls.at(-1).state, "done", "the row is handed back to the host");
+});
+
+test("(ad) a start with no readable id clears the record so an identity-less shutdown resets", () => {
+  const pi = makePi();
+  const first = makeTerminal();
+  const second = makeTerminal();
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, makeCtx({ terminal: first.terminal, sessionId: "s1" }).ctx);
+  const { ctx: secondCtx, widgets: secondWidgets } = makeCtx({ terminal: second.terminal });
+  start(pi, secondCtx);
+  shutdown(pi, secondCtx);
+  assert.equal(second.terminal.setProgramStatus, second.original, "identity-less shutdown resets as today");
+  assert.equal(secondWidgets.at(-1).content, undefined, "and clears the widget");
+});
+
+test("(ae) a shutdown whose id cannot be read after an identified start is ignored", () => {
+  const pi = makePi();
+  const { terminal, calls, original } = makeTerminal();
+  const { ctx } = makeCtx({ terminal, sessionId: "s1" });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  const unreadable = makeCtx({ terminal });
+  shutdown(pi, unreadable.ctx);
+  assert.notEqual(terminal.setProgramStatus, original, "an unreadable shutdown must not disarm");
+  assert.equal(unreadable.widgets.length, 0, "and must not clear the widget");
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  assert.equal(calls.at(-1).state, "working");
+});
+
+test("(af) a throwing sessionManager getter never escapes either handler", () => {
+  const pi = makePi();
+  const first = makeTerminal();
+  const { ctx } = makeCtx({ terminal: first.terminal, sessionId: "s1" });
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  start(pi, ctx);
+  const throwing = makeCtx({ terminal: first.terminal, throwingSessionManager: true });
+  assert.doesNotThrow(() => shutdown(pi, throwing.ctx));
+  assert.notEqual(first.terminal.setProgramStatus, first.original, "the recorded session keeps its seam");
+  assert.equal(throwing.widgets.length, 0, "an unreadable id must not clear the widget");
+
+  const pi2 = makePi();
+  const second = makeTerminal();
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi2);
+  const throwingStart = makeCtx({ terminal: second.terminal, throwingSessionManager: true });
+  assert.doesNotThrow(() => start(pi2, throwingStart.ctx));
+  assert.notEqual(second.terminal.setProgramStatus, second.original, "a start still installs the seam");
+  const identityless = makeCtx({ terminal: second.terminal });
+  assert.doesNotThrow(() => shutdown(pi2, identityless.ctx));
+  assert.equal(second.terminal.setProgramStatus, second.original, "identity-less shutdown resets as today");
+  assert.equal(identityless.widgets.at(-1).content, undefined, "and clears the widget");
+});
+
+test("(ag) a stale widget dispose after a newer start leaves the newer seam and widget intact", () => {
+  const pi = makePi();
+  const first = makeTerminal();
+  const second = makeTerminal();
+  createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+  const { ctx: firstCtx, widgets: firstWidgets } = makeCtx({ terminal: first.terminal, sessionId: "s1" });
+  start(pi, firstCtx);
+  const { ctx: secondCtx, widgets: secondWidgets } = makeCtx({ terminal: second.terminal, sessionId: "s2" });
+  start(pi, secondCtx);
+  firstWidgets.at(-1).result.dispose();
+  assert.notEqual(second.terminal.setProgramStatus, second.original, "the newer seam must survive");
+  assert.equal(secondWidgets.length, 1, "the newer widget must not be cleared");
+  pi.events.emit("herdr:busy", { active: true, label: "1 subagent running" });
+  second.terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
+  assert.equal(second.calls.at(-1).state, "working", "the newer session still corrects host status");
 });
