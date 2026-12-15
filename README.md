@@ -1,13 +1,15 @@
-# 👻 gentle-pi-orca-status
+# 👻 Orca Status for Gentle Shell
 
-**Accurate Orca status rows for gentle-shell sessions: a pane stays `working` — and says what it is
+Package: `gentle-pi-orca-status` · a pi extension for Gentle Shell
+
+**Accurate Orca status rows for Gentle Shell sessions: a pane stays `working` — and says what it is
 waiting for — while background subagents, jobs or CI waits are still pending.**
 
-![gentle-pi-orca-status: a gentle-shell window listing agent rows in the four Orca states — working, done, blocked and waiting](https://raw.githubusercontent.com/MaxGB23/gentle-pi-orca-status/main/docs/images/readme-main.jpeg)
+![gentle-pi-orca-status: a Gentle Shell window listing agent rows in the four Orca states — working, done, blocked and waiting](https://raw.githubusercontent.com/MaxGB23/gentle-pi-orca-status/main/docs/images/readme-main.jpeg)
 
 ## Why this exists
 
-gentle-shell with Orca painted every pane `done` the moment a turn ended, even when a background
+Gentle Shell with Orca painted every pane `done` the moment a turn ended, even when a background
 subagent, a background job or a CI wait was about to resume that session. A `done` row that sometimes
 means "maybe done" is tolerable with one session. With several running in parallel it is how you lose
 the thread: you cannot tell which pane still has work coming and which one is genuinely finished.
@@ -39,11 +41,12 @@ Not published to npm yet. Two routes, both loading `src/index.ts` straight from 
 Then restart the session (or `/reload`) so `session_start` runs. The extension installs its wrapper from
 a `ui.setWidget` factory, because `session_start` hands no terminal and no other lifecycle event does.
 
-For the identity fields the nesting order does not matter: gentle-pi's own identity wrapper forces `app`
-and this one copies `state`/`message` from the host status, so either nesting keeps the identity intact.
-Load order does matter in one observed case: after a `/reload`, gentle-pi's identity extension can replay
-a cached corrected status, and the row that survives depends on which wrapper sits outside. That case is
-recorded in the ledger (`odd/tasks/pi-orca-status.md`) and is **not mitigated in code**.
+For the identity fields the nesting order does not matter: Gentle Shell's own identity wrapper (in
+`gentle-pi`) forces `app` and this one copies `state`/`message` from the host status, so either nesting
+keeps the identity intact. Load order does matter in one observed case: after a `/reload`, Gentle Shell's
+identity extension can replay a cached corrected status, and the row that survives depends on which
+wrapper sits outside. That case is recorded in the ledger (`odd/tasks/pi-orca-status.md`) and is **not
+mitigated in code**.
 
 The step-by-step real-pane procedure is in [docs/install-local.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/install-local.md).
 
@@ -59,15 +62,15 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 
 ## Requirements
 
-- **gentle-shell / gentle-pi >= 5.1.0.** The job registry and the busy channels only exist there. The
-  build verified on 2026-12-07 is `5.1.0-main.a71b949fc184`, a locally packed main tarball, so the
-  `5.1.0` floor is asserted by the documents and not yet by a released artifact. The manifest declares
-  that floor but cannot enforce it: pi does not install peers automatically. The extension checks at
-  load and, when `PI_PROGRAM_STATUS_APP` is not `gentle-shell`, logs one line and returns without
-  touching the status (`src/index.ts`, pinned by `test/extension.test.mjs` case h). That check reads
-  the environment; it cannot probe the channels themselves, so a gentle-shell host with a pre-5.1.0
-  gentle-pi loads as a silent no-op rather than a loud one. That gap is recorded in the ledger rather
-  than papered over.
+- **Gentle Shell (`gentle-shell` / `gentle-pi`) >= 5.1.0.** The job registry and the busy channels only
+  exist there. The build verified on 2026-12-07 is `5.1.0-main.a71b949fc184`, a locally packed main
+  tarball, so the `5.1.0` floor is asserted by the documents and not yet by a released artifact. The
+  manifest declares that floor but cannot enforce it: pi does not install peers automatically. The
+  extension checks at load and, when `PI_PROGRAM_STATUS_APP` is not `gentle-shell`, logs one line and
+  returns without touching the status (`src/index.ts`, pinned by `test/extension.test.mjs` case h). That
+  check reads the environment; it cannot probe the channels themselves, so a Gentle Shell host with a
+  pre-5.1.0 `gentle-pi` loads as a silent no-op rather than a loud one. That gap is recorded in the
+  ledger rather than papered over.
 - **Orca 1.4.x** parsing OSC 7501. Verified against 1.4.292 on Windows; the original investigation read
   1.4.274, whose sources are no longer present on this machine.
 - In **plain pi** this package is a deliberate no-op: `pi` core has no job subsystem, so there is
@@ -79,11 +82,11 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 - It does not set a row state directly: no Orca plugin API method can, and the only writer on the row
   path is the OSC report Orca already parses.
 - It does not persist job history; gentle-shell keeps jobs in memory only.
-- It does not touch herdr, and it does not depend on it. `herdr:busy` is a channel name gentle-pi (the
-  gentle-shell runtime, in its `gentle-agents` extension) chose for one of its event channels; gentle-pi
-  emits that channel in every session, Orca included, and this package only listens to it. The name is
-  gentle-shell's, not a dependency: this package depends on gentle-shell's status path and on Orca's
-  OSC 7501 parsing, and on nothing else.
+- It does not touch herdr, and it does not depend on it. `herdr:busy` is a channel name the Gentle Shell
+  runtime (`gentle-pi`, in its `gentle-agents` extension) chose for one of its event channels; it emits
+  that channel in every session, Orca included, and this package only listens to it. The name is Gentle
+  Shell's, not a dependency: this package depends on Gentle Shell's status path and on Orca's OSC 7501
+  parsing, and on nothing else.
 
 ## Docs
 
