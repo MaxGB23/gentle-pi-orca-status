@@ -21,18 +21,19 @@ phone through Orca Relay, what you see is the corrected status.
 
 It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
 
-**Status: implemented, not yet published.** The code lives in `src/` with its 72 tests and a
-real-session harness (`npm run harness`); the npm publication is the remaining step. The
-execution ledger is `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
+**Status: published.** `0.1.0` is on npm (`npm view gentle-pi-orca-status`). The code lives in
+`src/` with its 72 tests and a real-session harness (`npm run harness`). The execution ledger is
+`odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
 ## 📦 Install
 
-Not published to npm yet. Two routes, both loading `src/index.ts` straight from the `pi` key in
-`package.json`:
+```bash
+gentle-shell install gentle-pi-orca-status
+```
 
-- **From the repository**: `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status` (public).
-- **From a local checkout**: `gentle-shell install /path/to/gentle-pi-orca-status` — the directory is
-  loaded from its resolved path without copying it, so an edit here is live after `/reload`.
+Or from the repository — `gentle-shell install git:github.com/MaxGB23/gentle-pi-orca-status` — or from a
+local checkout: `gentle-shell install /path/to/gentle-pi-orca-status`, where the directory is loaded from
+its resolved path without copying it, so an edit there is live after `/reload`.
 
 `gentle-shell` is the command, not `pi`: a standalone Gentle Shell installation has its own agent home
 (`~/.gentle-shell/agent`) and its own `settings.json`, so a package installed with `pi install` lands in
