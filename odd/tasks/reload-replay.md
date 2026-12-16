@@ -133,3 +133,9 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   release fix, corrected citations and doc sweep. Working records in `.judge/j1-reload-replay/`.
 - **L5** (J1 round 2, 2026-12-15): A=1 row (count of done calls in C5), B=0 rows; row confirmed and
   corrected (three done calls in `[orca, identity]`). Working records in `.judge/j1-reload-replay-r2/`.
+- **L6** (implementation and J2, 2026-12-15): T1 landed in commit `685916c` (code + test `(ah)` +
+  README/docs in one commit); red before the fix on `identity,orca` emitting `pi`, green after; mutation
+  disabling `release()` fails 5 tests (`(t)`, `(u)`, `(y)`, `(ac)`, `(ah)`). Ledger and plan record in
+  `a72bda2`. J2 PAIR on PR #22 body (freeze `sha256:05f5dbce…`) returned A=4, B=2 rows, all confirmed
+  and corrected (ledger sweep + `a72bda2`, fake identity-extension qualifier, live-pane caveat, and
+  parent-run attribution). Review `odd/tasks/reload-replay.md` / `.judge/j2-reload-replay/`.
