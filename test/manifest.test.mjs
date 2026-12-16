@@ -48,8 +48,8 @@ test("T1: CI is typecheck plus test on Linux, Windows and macOS, with no other s
   const ci = read(".github/workflows/ci.yml");
   assert.match(ci, /ubuntu-latest/);
   assert.match(ci, /windows-latest/);
-  // macOS is covered by one Node version only: it buys the case-insensitive filesystem
-  // and arm64 signal, not a second copy of every job that adds queue time and no new signal.
+  // macOS is covered by one Node version only: it is the only leg that is POSIX,
+  // case-insensitive by default and arm64 at once, not a second copy of every job.
   assert.match(ci, /macos-latest/);
   // Exactly one macOS occurrence: the include above. Putting it in the `os` list would
   // silently turn one macOS job into two (Node 22 and 24) and double the expensive minutes.
