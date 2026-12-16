@@ -44,10 +44,16 @@ test("T1: LICENSE is MIT and the manifest agrees", () => {
   assert.equal(pkg.license, "MIT");
 });
 
-test("T1: CI is typecheck plus test on Linux and Windows, with no other step", () => {
+test("T1: CI is typecheck plus test on Linux, Windows and macOS, with no other step", () => {
   const ci = read(".github/workflows/ci.yml");
   assert.match(ci, /ubuntu-latest/);
   assert.match(ci, /windows-latest/);
+  // macOS is covered by one Node version only: it is the only leg that is POSIX,
+  // case-insensitive by default and arm64 at once, not a second copy of every job.
+  assert.match(ci, /macos-latest/);
+  // Exactly one macOS occurrence: the include above. Putting it in the `os` list would
+  // silently turn one macOS job into two (Node 22 and 24) and double the expensive minutes.
+  assert.equal(ci.match(/macos-latest/g).length, 1);
   // Allowlist, not a blocklist of publish-ish spellings: a blocklist passes for
   // `uses: some/npm-publish@v3`, so it would promise a check it does not perform.
   const allowed = ["actions/checkout@v4", "actions/setup-node@v4"];

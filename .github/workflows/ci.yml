@@ -20,6 +20,12 @@ jobs:
         node:
           - 22
           - 24
+        # One macOS job only: it is the only leg that is POSIX, case-insensitive by
+        # default (APFS) and arm64 at once; Windows is case-insensitive but not POSIX,
+        # Ubuntu is POSIX but case-sensitive. A second leg adds no new signal.
+        include:
+          - os: macos-latest
+            node: 24
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
