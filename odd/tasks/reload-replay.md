@@ -56,8 +56,10 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   `programStatus`, fake identity extension with the same install/dispose replay as C3, widget disposal
   in insertion order, `session_shutdown`, fresh extensions, `session_start` (scratch scripts in the
   session temp dir, not committed):
-  - order `[orca, identity]` (ours inner, gentle-pi outer): reload calls end
-    `gentle-shell/working/2 subagents` then `gentle-shell/done/host done` twice; cache gentle-shell;
+  - order `[orca, identity]` (ours inner, gentle-pi outer): reload calls are
+    `gentle-shell/working/2 subagents` then three `gentle-shell/done/host done` calls (release
+    through the active outer identity wrapper, that wrapper's dispose replay of its updated
+    `latest`, and the fresh identity install replaying the cache); cache gentle-shell;
   - order `[identity, orca]` (gentle-pi inner, ours outer): reload calls end
     `gentle-shell/working/2 subagents` → **`pi/done/host done`** (our release passes through the
     inactive inner identity wrapper) → `gentle-shell/done/host done` (fresh identity replay reads the
@@ -107,6 +109,16 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   added the `runner.js:88-90,828-834` citation.
 - No row deferred. Round 2 attacks these corrections only.
 
+## Adjudication — J1 round 2
+
+- Round: `j1-reload-replay-r2` · checkpoint J1 · mode `PAIR` · artifact
+  `10a419c:odd/tasks/reload-replay.md` blob `552c240c6857b647b99d333435870409377db1b4`; questions
+  asked 5; rows returned A=1, B=0.
+- JD-A-R2-01 confirmed by re-reading the scratch output and the cited wrapper code: `[orca, identity]`
+  emits working plus **three** done calls, not two. Corrected in C5 (parent-verified count; no third
+  judged round, per protocol cap; the correction changes only a measured count, not design).
+- No rows deferred.
+
 ## Log
 
 - **L1** (issue #5, 2026-12-15, verbatim title/expected): "fix: the row must survive /reload when
@@ -119,3 +131,5 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   inner identity wrapper is already inactive.
 - **L4** (J1 round 1, 2026-12-15): 10+1 rows, all confirmed; plan revised with the identity-preserving
   release fix, corrected citations and doc sweep. Working records in `.judge/j1-reload-replay/`.
+- **L5** (J1 round 2, 2026-12-15): A=1 row (count of done calls in C5), B=0 rows; row confirmed and
+  corrected (three done calls in `[orca, identity]`). Working records in `.judge/j1-reload-replay-r2/`.
