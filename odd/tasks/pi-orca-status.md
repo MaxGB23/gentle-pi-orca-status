@@ -486,7 +486,8 @@ Fixed (with tests and mutations, all fatal):
 - Docs: README test count, the removed presence source in `state-model.md`.
 
 Recorded, not changed: `/reload` ordering means README's "load order does not matter" is false when
-gentle-pi's identity extension replays a cached corrected status (B); the `render: () => []` widget costs
+gentle-pi's identity extension replays a cached corrected status (B) — **superseded 2026-12-15 by the
+#5 fix** (see "0.2.0 batch — reload hand-back identity" below); the `render: () => []` widget costs
 a blank line above the editor (B); a throwing getter still escapes the reducers, contained by the
 callers — "nothing throws" in the rollup header is about our own shapes (A); `session_shutdown` is
 session-blind if a host ever delivers shutdown after a newer start (A); timer-clear and coalescing have
@@ -550,3 +551,23 @@ no failing test (B). 71 tests green, harness 6/6.
   `npm test` 96/96/0/0, `npm run typecheck` exit 0, `npm run check:sensitive` ->
   `check-sensitive: 42 file(s) clean (1 skipped)`, `npm pack --dry-run` 8 files 13.5 kB. Follow-up RDD
   review `review-3ce35b7e5eb69107` approved without advisories.
+
+## 0.2.0 batch — reload hand-back identity (2026-12-15, #5)
+
+- **Issue #5** (T1, commit `685916c`): `src/index.ts` records the terminal in the widget factory and
+  `release()` overlays the app from the terminal's cached status (guarded read like gentle-pi's own
+  identity wrapper) before publishing the replaced host status; fallback is the recorded status when
+  the cache is unreadable. In the `[identity, orca]` order (gentle-pi inner disposed first) the old
+  release emitted the host's raw `app: "pi"`; with the fix both orders emit only `app: "gentle-shell"`
+  and end the reload with the host status cached, then correct pending work again. Test case `(ah)`
+  covers both orders with a hand-written fake identity extension mirroring gentle-pi's wrapper (the
+  installed gentle-pi file is not loaded); mutation with `release()` disabled fails 5 tests
+  (`(t)`, `(u)`, `(y)`, `(ac)`, `(ah)`). Docs updated in the same commit: `README.md`,
+  `docs/state-model.md`, `docs/architecture.md`, `docs/claim-audit.md`, `docs/verification.md`;
+  README tests 96 → 97.
+- Plan and judges: `odd/tasks/reload-replay.md` (J1 PAIR rounds 1 and 2, 10+1 rows then 1+0 rows, all
+  adjudicated); J2 PAIR on the PR body (6+? rows recorded in the PR body). Live-pane/real-TUI
+  verification has not been run yet; it is the later one-time confirmation.
+- Gates run by the parent at `685916c`: `npm test` 97/97/0/0, `npm run typecheck` exit 0,
+  `npm run check:sensitive` -> `check-sensitive: 43 file(s) clean (1 skipped)`, `npm pack --dry-run`
+  8 files 13.9 kB. Issue #5 is OPEN and closes on the merge of PR #22.

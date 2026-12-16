@@ -21,7 +21,7 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
 
 | ID | Spec | Route | Commit / evidence |
 |---|---|---|---|
-| T1 | S1, S2, S3, S4 | inline — one work-unit commit: identity-preserving release in `src/index.ts` + reload regression test in `test/extension.test.mjs` + README/docs wording (`CONTRIBUTING.md:21-22`: tests and docs in the same commit) | `fix(reload): hand back the host row with its identity in both orders` |
+| T1 | S1, S2, S3, S4 | inline — one work-unit commit: identity-preserving release in `src/index.ts` + reload regression test in `test/extension.test.mjs` + README/docs wording (`CONTRIBUTING.md:21-22`: tests and docs in the same commit) | `685916c` — `fix(reload): hand back the host row with its identity in both orders` |
 | T2 | S1-S4 | inline — closeout gates, PR with `Closes #5`, issue closed on merge, ledger record | closeout snapshot + `docs(odd): record J3 closeout adjudication for reload replay` |
 
 ## Claims
