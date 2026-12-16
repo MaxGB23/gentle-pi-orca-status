@@ -17,9 +17,11 @@ approve or reject a stage on the owner's behalf.
 
 ## Who runs what
 
-- Owner only: `npm login`, then `npm stage approve <id>` or `npm stage reject <id>` under 2FA.
+- Owner only: `npm login` (manual and interactive, required even when the package is already published;
+  the token is temporary and may be expired), then `npm stage approve <id>` or `npm stage reject <id>`
+  under 2FA.
 - Agent: everything else, reporting the evidence for each step.
-- On `E401`, stop and ask the owner to run `npm login`. Never ask for, store or type a token.
+- On `E401`, stop and ask the owner to run `npm login` manually. Never ask for, store or type a token.
 
 ## Preconditions
 
@@ -30,23 +32,19 @@ approve or reject a stage on the owner's behalf.
 - 2FA required for writes on the account; the trusted publisher on npmjs.com is configured for this
   repository and the workflow `release.yml` (`npm stage publish` only).
 - Release immutability is on for the repository, and nothing was unpublished in the last 24 hours.
-- The gate on that exact commit is green: `npm ci --ignore-scripts`, `npm run typecheck`, `npm test`,
-  `npm pack --dry-run` — 8 files: `LICENSE`, `README.md`, `package.json` and the 5 files of `src/`.
+- The gate on that exact commit is green: CI (`npm ci --ignore-scripts`, `npm run typecheck`, `npm test`,
+  `npm run check:sensitive`) and `npm pack --dry-run` — 8 files: `LICENSE`, `README.md`, `package.json`
+  and the 5 files of `src/`.
 
 This repo has no `prepublishOnly`; the gate is this step plus the CI on the branch, and `npm stage
 publish` does not repeat it.
 
-## First publication (nothing is on npm yet)
+## Already published
 
-1. Owner: `npm login`.
-2. Agent: `npm stage publish --access public` from a commit whose version will never ship (`0.0.1`) —
-   the trusted publisher can only be configured once the package exists in the registry. If the owner
-   prefers the first real version to be claimed locally instead, publish `0.1.0` locally and skip the
-   placeholder.
-3. Owner: configure the trusted publisher on npmjs.com for this repository and workflow `release.yml`.
-4. Leave the placeholder staged; do not reject it before a real version publishes — rejecting the only
-   version unpublishes the package and destroys its trusted publisher (npm's 24-hour recovery window is
-   the only way back).
+`0.1.0` was published on 2026-12-15; the trusted publisher for this repository and `release.yml` is
+configured and the placeholder stage was rejected. Later releases start at Steps. Publishing a later
+version still needs the owner's fresh manual `npm login` before reviewing and approving the stage
+(the npm token is temporary). Never stage a placeholder version again.
 
 ## Steps
 
@@ -61,7 +59,8 @@ publish` does not repeat it.
    `npm stage download <id>` into a scratch directory, `tar -tzf` the tarball, and compare its `sha1`
    with the `shasum` printed by `npm stage list`. The packed set must be the 8 files of the gate.
 4. **Owner approves or rejects under 2FA**, only once the stage reads `staged` — not `validating`. An
-   unapproved candidate still occupies the semver slot.
+   unapproved candidate still occupies the semver slot. If `npm whoami` or the stage commands return
+   `E401`, the owner runs `npm login` manually first; the login is per-session and its token is temporary.
 5. **Verify.** `npm view gentle-pi-orca-status@X.Y.Z version dist.integrity dist.attestations`. There is
    no `bin` to probe: install a scratch session with `gentle-shell install gentle-pi-orca-status`
    (standalone) or `pi install gentle-pi-orca-status` (Gentle Shell on top of your main pi), or inspect
@@ -83,7 +82,7 @@ publish` does not repeat it.
 - `npm stage publish --access public`, never `npm publish` (outside the first-publication bootstrap).
 - No `--provenance`: both sibling packages decided against it, and this one follows them.
 - Do not add publish or release steps to `.github/workflows/ci.yml`: `test/manifest.test.mjs` pins that
-  workflow to two actions and the three commands `npm ci --ignore-scripts`, `npm run typecheck`,
-  `npm test`.
+  workflow to two actions and the four commands `npm ci --ignore-scripts`, `npm run typecheck`,
+  `npm test`, `npm run check:sensitive`.
 - The packed set is `["src"]` plus npm's always-included `README.md`, `LICENSE` and `package.json`;
   anything else in the tarball fails the gate.

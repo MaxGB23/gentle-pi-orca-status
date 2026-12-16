@@ -73,14 +73,13 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 ## ✅ Requirements
 
 - **Gentle Shell (`gentle-shell` / `gentle-pi`) >= 5.1.0.** The job registry and the busy channels only
-  exist there. The build verified on 2026-12-07 is `5.1.0-main.a71b949fc184`, a locally packed main
-  tarball, so the `5.1.0` floor is asserted by the documents and not yet by a released artifact. The
-  manifest declares that floor but cannot enforce it: pi does not install peers automatically. The
-  extension checks at load and, when `PI_PROGRAM_STATUS_APP` is not `gentle-shell`, logs one line and
-  returns without touching the status (`src/index.ts`, pinned by `test/extension.test.mjs` case h). That
-  check reads the environment; it cannot probe the channels themselves, so a Gentle Shell host with a
-  pre-5.1.0 `gentle-pi` loads as a silent no-op rather than a loud one. That gap is recorded in the
-  ledger rather than papered over.
+  exist there. The build verified on 2026-12-14 is `5.3.0-main.9e4aed3e13bf`, while the npm registry
+  publishes gentle-pi `5.3.0`. The manifest declares the `5.1.0` floor but cannot enforce it: pi does not
+  install peers automatically. The extension checks at load and, when `PI_PROGRAM_STATUS_APP` is not
+  `gentle-shell`, logs one line and returns without touching the status (`src/index.ts`, pinned by
+  `test/extension.test.mjs` case h). That check reads the environment; it cannot probe the channels
+  themselves, so a Gentle Shell host with a pre-5.1.0 `gentle-pi` loads as a silent no-op rather than a
+  loud one. That gap is recorded in the ledger rather than papered over.
 - **Orca 1.4.x** parsing OSC 7501. Verified against 1.4.292 on Windows; the original investigation read
   1.4.274, whose sources are no longer present on this machine.
 - In **plain pi** this package is a deliberate no-op: `pi` core has no job subsystem, so there is
@@ -90,7 +89,8 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 
 - It does not add a fifth agent state; Orca validates a closed set of four.
 - It does not set a row state directly: no Orca plugin API method can, and the only writer on the row
-  path is the OSC report Orca already parses.
+  path is the OSC report Orca already parses (inferred from the plugin API surface; see
+  `docs/claim-audit.md`).
 - It does not persist job history; gentle-shell keeps jobs in memory only.
 - It does not touch herdr, and it does not depend on it. `herdr:busy` is a channel name the Gentle Shell
   runtime (`gentle-pi`, in its `gentle-agents` extension) chose for one of its event channels; it emits
@@ -107,7 +107,7 @@ The step-by-step real-pane procedure is in [docs/install-local.md](https://githu
 | [docs/verification.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/verification.md) | How to prove RED and GREEN by reading Orca's own database. |
 | [docs/references.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/references.md) | Every version-bound claim, with path and line. |
 | [docs/decisions.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/decisions.md) | What was rejected, and why. |
-| [docs/claim-audit.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/claim-audit.md) | The 2026-12-07 verification record: every claim, its verdict, and what remains unverifiable. |
+| [docs/claim-audit.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/claim-audit.md) | The 2026-12-07 verification record with its 2026-12-14 drift check: every claim, its verdict, and what remains unverifiable. |
 
 ## 🤝 Contributing
 
@@ -118,9 +118,10 @@ tarball or the README changes. Commits are conventional, one logical change each
 
 ## 🌐 Community
 
-Listed in the [pi packages gallery](https://pi.dev/packages/gentle-pi-orca-status) and in the
-[Gentle Hub](https://gentlemanprogramming.com/gentle-hub/), the official community hub for Gentle Shell,
-through the `gentle-shell-package` repository topic.
+Listed in the [pi packages gallery](https://pi.dev/packages/gentle-pi-orca-status). The repository
+topics include `gentle-shell-package` for [Gentle Hub](https://gentlemanprogramming.com/gentle-hub/)
+discovery; the Gentle Hub snapshot read before 0.1.0 was published (2026-12-12) had no entry yet and
+discovery is eventual.
 
 ## ⚖️ Non-affiliation
 
