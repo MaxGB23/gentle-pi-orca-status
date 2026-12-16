@@ -556,3 +556,125 @@ test("(ag) a stale widget dispose after a newer start leaves the newer seam and 
   second.terminal.setProgramStatus({ app: "gentle-shell", state: "done", message: "host done" });
   assert.equal(second.calls.at(-1).state, "working", "the newer session still corrects host status");
 });
+
+// Mirrors gentle-pi/extensions/gentle-program-identity.ts: stamps `app` on the way to the
+// terminal, replays the terminal's cached status at install, and replays its latest on dispose
+// only while it is still outermost.
+function identityExtension(pi) {
+  let dispose;
+  pi.on("session_start", (_event, ctx) => {
+    dispose?.();
+    dispose = undefined;
+    if (ctx.mode !== "tui" || !ctx.hasUI) return;
+    ctx.ui.setWidget("gentle-shell:program-identity", (tui) => {
+      const terminal = tui.terminal;
+      const original = terminal.setProgramStatus;
+      let active = true;
+      let latest;
+      const wrapped = (status) => {
+        if (!active) return original.call(terminal, status);
+        latest = { ...status };
+        original.call(terminal, status.state === "clear" ? status : { ...status, app: "gentle-shell" });
+      };
+      terminal.setProgramStatus = wrapped;
+      const cached = terminal.programStatus;
+      if (cached && typeof cached === "object" && "state" in cached && typeof cached.state === "string") {
+        wrapped(cached);
+      }
+      const cleanup = () => {
+        if (!active) return;
+        active = false;
+        if (terminal.setProgramStatus !== wrapped) return;
+        terminal.setProgramStatus = original;
+        if (latest) original.call(terminal, latest);
+      };
+      dispose = cleanup;
+      return { render: () => [], invalidate() {}, dispose: cleanup };
+    });
+  });
+  pi.on("session_shutdown", (_event, ctx) => {
+    const cleanup = dispose;
+    dispose = undefined;
+    cleanup?.();
+    if (cleanup && ctx.mode === "tui" && ctx.hasUI) ctx.ui.setWidget("gentle-shell:program-identity", undefined);
+  });
+}
+
+test("(ah) a reload hands the host row back with gentle-shell identity in both wrapper orders", () => {
+  for (const order of [["orca", "identity"], ["identity", "orca"]]) {
+    const calls = [];
+    const terminal = {
+      programStatus: undefined,
+      setProgramStatus(status) {
+        calls.push(status);
+        terminal.programStatus = status.state === "clear" ? undefined : status;
+      },
+    };
+    const widgets = new Map();
+    const makeReloadCtx = () => ({
+      mode: "tui",
+      hasUI: true,
+      sessionManager: { getSessionId: () => "s1" },
+      ui: {
+        setWidget(key, content) {
+          const existing = widgets.get(key);
+          if (existing?.dispose) existing.dispose();
+          if (content === undefined) {
+            widgets.delete(key);
+            return;
+          }
+          const component = typeof content === "function" ? content({ terminal }, undefined) : content;
+          widgets.set(key, component);
+          return component;
+        },
+      },
+    });
+    const spawn = () => {
+      const pi = makePi();
+      for (const name of order) {
+        if (name === "orca") createOrcaStatusExtension({ env: GENTLE_SHELL_ENV, log: () => {} })(pi);
+        else identityExtension(pi);
+      }
+      return pi;
+    };
+    const emitSession = (pi, ctx, event) => {
+      for (const handler of pi.handlers.get(event) ?? []) handler({ type: event }, ctx);
+    };
+
+    let pi = spawn();
+    let ctx = makeReloadCtx();
+    emitSession(pi, ctx, "session_start");
+    pi.events.emit("herdr:busy", { active: true, label: "2 subagents running" });
+    terminal.setProgramStatus({ app: "pi", state: "done", message: "host done" });
+    assert.deepEqual(
+      { app: terminal.programStatus.app, state: terminal.programStatus.state, message: terminal.programStatus.message },
+      { app: "gentle-shell", state: "working", message: "2 subagents" },
+      `${order.join(",")}: the correction reaches the terminal with gentle-shell identity`,
+    );
+
+    const beforeReload = calls.length;
+    for (const component of [...widgets.values()]) component.dispose?.();
+    widgets.clear();
+    emitSession(pi, ctx, "session_shutdown");
+    pi = spawn();
+    ctx = makeReloadCtx();
+    emitSession(pi, ctx, "session_start");
+
+    const afterReload = calls.slice(beforeReload);
+    assert.ok(afterReload.length > 0, `${order.join(",")}: the reload emits statuses`);
+    for (const status of afterReload) {
+      assert.equal(status.app, "gentle-shell", `${order.join(",")}: every reload emit keeps gentle-shell identity`);
+    }
+    assert.deepEqual(
+      { app: terminal.programStatus.app, state: terminal.programStatus.state, message: terminal.programStatus.message },
+      { app: "gentle-shell", state: "done", message: "host done" },
+      `${order.join(",")}: after reload the cache is the host status`,
+    );
+
+    pi.events.emit("herdr:busy", { active: true, label: "2 subagents running" });
+    terminal.setProgramStatus({ app: "pi", state: "done", message: "host done" });
+    assert.equal(terminal.programStatus.state, "working", `${order.join(",")}: pending work corrects again`);
+    assert.equal(terminal.programStatus.message, "2 subagents");
+    assert.equal(terminal.programStatus.app, "gentle-shell");
+  }
+});

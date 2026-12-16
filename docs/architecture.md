@@ -42,7 +42,7 @@ Orca's OSC 7501 parsing.
 
 | Part | Responsibility | Notes |
 |---|---|---|
-| Wrapper | Intercept every `setProgramStatus` call | Same technique gentle-pi uses; the `Terminal` method is typed, but it is reachable only from a `ui.setWidget`/`setHeader`/`custom` factory (`tui.terminal`), never from `session_start`. It must be installed after gentle-pi's own extension, because the last installer is outermost. The widget renders no lines; the blank row above the editor is pi's default above-editor spacer, present with or without any extension widget, so it is accepted (issue #6). |
+| Wrapper | Intercept every `setProgramStatus` call | Same technique gentle-pi uses; the `Terminal` method is typed, but it is reachable only from a `ui.setWidget`/`setHeader`/`custom` factory (`tui.terminal`), never from `session_start`. Install order relative to gentle-pi's identity wrapper does not matter: both nesting orders keep `app` and the reload hand-back keeps the terminal's cached identity (regression-tested in both orders). The widget renders no lines; the blank row above the editor is pi's default above-editor spacer, present with or without any extension widget, so it is accepted (issue #6). |
 | Rollup | Count pending work from the two event channels | Counters, not booleans; defensive parsing. |
 | Decider | Apply the precedence table | Corrects terminal transitions and the message of a `working` status while work is pending. |
 | Publisher | Forward the possibly-corrected status | Preserves `app`; no new fields. |

@@ -47,6 +47,28 @@ function readSessionId(ctx: ExtensionContext): string | undefined {
 }
 
 /**
+ * Read the app identity of the status already cached by pi-tui, guarded like
+ * gentle-pi's own identity wrapper (`gentle-program-identity.ts:22-25`).
+ *
+ * On `/reload` the widget order can put this seam outside gentle-pi's identity
+ * wrapper; that wrapper is then already inactive when release() runs, so the
+ * host status recorded by the rule still carries pi's raw `app: "pi"`. Handing
+ * it back unchanged would emit a status whose app is not the gentle-shell
+ * identity the terminal was showing. Best effort: without a readable cache the
+ * replaced status is published as recorded.
+ */
+function cachedTerminalApp(terminal: { programStatus?: unknown }): string | undefined {
+	try {
+		const cached = terminal.programStatus;
+		if (!cached || typeof cached !== "object" || !("app" in cached)) return undefined;
+		const app = (cached as { app?: unknown }).app;
+		return typeof app === "string" && app.length > 0 ? app : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
  * Extension entry point, declared in `package.json` under `pi.extensions`.
  *
  * Three pieces meet here. The seam (T2) is the only thing that can change what
@@ -86,6 +108,7 @@ export function createOrcaStatusExtension(
 		let disposeSeam: (() => void) | undefined;
 		let revertTimer: ReturnType<typeof setTimeout> | undefined;
 		let currentSessionId: string | undefined;
+		let terminalRef: { programStatus?: unknown } | undefined;
 
 		const rule = createBusyRule({
 			rollup: () => rollup,
@@ -119,7 +142,8 @@ export function createOrcaStatusExtension(
 			// The row must read as drained for the correction to pass the seam untouched.
 			rollup = EMPTY_ROLLUP;
 			try {
-				publisher?.({ ...replaced });
+				const app = terminalRef ? cachedTerminalApp(terminalRef) : undefined;
+				publisher?.(app !== undefined ? { ...replaced, app } : { ...replaced });
 			} catch {
 				// S8: releasing is best effort
 			}
@@ -137,6 +161,7 @@ export function createOrcaStatusExtension(
 			const cleanup = disposeSeam;
 			disposeSeam = undefined;
 			publisher = undefined;
+			terminalRef = undefined;
 			rollup = EMPTY_ROLLUP;
 			// The recorded session id dies with the session state: an accepted shutdown
 			// or a widget dispose must not leave an id behind for the next comparison.
@@ -201,6 +226,7 @@ export function createOrcaStatusExtension(
 					}
 					disposeSeam = cleanup;
 					publisher = (status) => tui.terminal.setProgramStatus(status);
+					terminalRef = tui.terminal as unknown as { programStatus?: unknown };
 					return {
 						render: () => [],
 						invalidate() {},

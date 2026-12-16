@@ -22,7 +22,7 @@ phone through Orca Relay, what you see is the corrected status.
 It is a **pi extension**. Nothing installs into Orca, and no Orca plugin is involved.
 
 **Status: published.** `0.1.0` is on npm (`npm view gentle-pi-orca-status`). The code lives in
-`src/` with its 96 tests and a real-session harness (`npm run harness`). The execution ledger is
+`src/` with its 97 tests and a real-session harness (`npm run harness`). The execution ledger is
 `odd/tasks/pi-orca-status.md`; the reference docs are listed below.
 
 ## 📦 Install
@@ -52,11 +52,10 @@ Then restart the session (or `/reload`) so `session_start` runs. The extension i
 a `ui.setWidget` factory, because `session_start` hands no terminal and no other lifecycle event does.
 
 For the identity fields the nesting order does not matter: Gentle Shell's own identity wrapper (in
-`gentle-pi`) forces `app` and this one copies `state`/`message` from the host status, so either nesting
-keeps the identity intact. Load order does matter in one observed case: after a `/reload`, Gentle Shell's
-identity extension can replay a cached corrected status, and the row that survives depends on which
-wrapper sits outside. That case is recorded in the ledger (`odd/tasks/pi-orca-status.md`) and is **not
-mitigated in code**.
+`gentle-pi`) stamps `app` and this one copies `state`/`message` from the host status, so either nesting
+keeps the identity intact. The same holds across `/reload`: the extension hands the corrected row back
+to the host status while keeping the terminal's cached gentle-shell identity, and pending work
+corrects again when the next bus report arrives. Both wrapper orders are regression-tested.
 
 The step-by-step real-pane procedure is in [docs/install-local.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/install-local.md).
 
