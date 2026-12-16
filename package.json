@@ -1,6 +1,6 @@
 {
   "name": "gentle-pi-orca-status",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "description": "Accurate Orca agent status for gentle-shell sessions (requires gentle-pi)",
   "type": "module",
