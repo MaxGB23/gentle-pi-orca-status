@@ -573,5 +573,7 @@ no failing test (B). 71 tests green, harness 6/6.
 - Gates run by the parent at snapshot `61de532` (with the uncommitted `docs/install-local.md` edit in
   the worktree; excluded from this PR): `npm test` 97/97/0/0, `npm run typecheck` exit 0,
   `npm run check:sensitive` -> `check-sensitive: 43 file(s) clean (1 skipped)`, `npm pack --dry-run`
-  8 files 13.9 kB. Native RDD review is pending at the snapshot and runs before merge. Issue #5 is
-  OPEN and closes on the merge of PR #22.
+  8 files 13.9 kB. Native RDD assessment after the J3 record (`22b23b7`): `gentle_review_run` on
+  committed `main..22b23b7` returned `reviewDue:false` (`under_budget`, risk medium, 9 paths / 372
+  lines, candidate base `658cdd9c3460e69389e4df62832b0c174ebd784e`); no review lineage was started.
+  Issue #5 is OPEN and closes on the merge of PR #22.

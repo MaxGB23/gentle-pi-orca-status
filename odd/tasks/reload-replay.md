@@ -22,7 +22,7 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
 | ID | Spec | Route | Commit / evidence |
 |---|---|---|---|
 | T1 | S1, S2, S3, S4 | inline — one work-unit commit: identity-preserving release in `src/index.ts` + reload regression test in `test/extension.test.mjs` + README/docs wording (`CONTRIBUTING.md:21-22`: tests and docs in the same commit) | `685916c` — `fix(reload): hand back the host row with its identity in both orders` |
-| T2 | S1-S4 | inline — closeout gates, PR with `Closes #5`, issue closed on merge, ledger record, native RDD review before merge | closeout snapshot `61de532` + `docs(odd): record J3 closeout adjudication for reload replay` |
+| T2 | S1-S4 | inline — closeout gates, PR with `Closes #5`, issue closed on merge, ledger record, native RDD assessment before merge | closeout snapshot `61de532` + `docs(odd): record J3 closeout adjudication for reload replay` |
 | J1 | — | PAIR plan checkpoints (rounds 1 and 2) | plan `6666dc5`, revised `10a419c`, round 2 record `614801e` |
 | J2 | — | PAIR PR #22 body | body freeze `05f5dbce…` (`685916c` head); corrected copy `ab3894bc…` |
 | J3 | — | SINGLE closing audit on `61de532` | `docs(odd): record J3 closeout adjudication for reload replay` (this record commit) |
@@ -101,9 +101,9 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   both orders. Disabling `release()` makes the test fail in the `[identity, orca]` order. The same
   commit updates the docs listed in S3/C7 and the README test count.
 - T2: parent runs `npm test`, `npm run typecheck`, `npm run check:sensitive`, `npm pack --dry-run`;
-  PR opens with `Closes #5`; J2 on the PR body, J3 on the closeout record, native RDD review. At the
-  `61de532` snapshot the native RDD review is still pending; it runs after this closeout record and its
-  outcome is recorded in the ledger and PR before merge.
+  PR opens with `Closes #5`; J2 on the PR body, J3 on the closeout record, native RDD assessment (it
+  returned `reviewDue:false` under the on-mode budget after this record, so no review lineage was
+  started; see L8).
 
 ## Adjudication — J1 round 1
 
@@ -168,3 +168,10 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   `check:sensitive` 43 files clean (1 skipped), `npm pack --dry-run` 8 files 13.9 kB (run with the
   human's uncommitted `docs/install-local.md` edit present in the worktree; that file is not part of
   this PR). Issue #5 is OPEN and closes on the merge of PR #22; native RDD review pending.
+- **L8** (native RDD assessment and final gates, 2026-12-15): after the J3 record commit `22b23b7`,
+  `gentle_review_run` on the committed range `main..22b23b7` (baseRef `main`, committedOnly) returned
+  `reviewDue:false`, `reviewDueReason:under_budget`, risk medium, 9 changed paths / 372 changed lines,
+  candidate base ref `658cdd9c3460e69389e4df62832b0c174ebd784e`; no review lineage was started (entry
+  rule: do not start when not due). Parent gates re-run at `22b23b7`: `npm test` 97/97/0/0,
+  `typecheck` exit 0, `check:sensitive` 43 files clean (1 skipped), `npm pack --dry-run` 8 files
+  13.9 kB. Issue #5 closes on the merge of PR #22.
