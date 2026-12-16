@@ -88,10 +88,11 @@ Each line is `{ at, kind: "forwarded", status }` with the exact object handed to
 `setProgramStatus`. A GREEN run therefore shows two things at once: the corrected `state`, and that
 `app` is still `gentle-shell`.
 
-**Unverified assumption:** that widget factories install in extension load order. It follows from how
-the factories are registered, but nothing in this repository has observed it without a TUI. The first
-real run settles it: if the probe's file is empty, the order was the other way round and the two `-e`
-flags swap.
+**Install order:** widget factories are invoked at `session_start` in extension load order
+(`interactive-mode.js:2066`; `runner.js:88-90,828-834`), and the regression test covers both nesting
+orders, so which order the TUI chooses is no longer load-bearing. The first real probe run still
+confirms the real order: if the probe's file is empty, the order was the other way round and the two
+`-e` flags swap.
 
 ## Real-session harness
 
