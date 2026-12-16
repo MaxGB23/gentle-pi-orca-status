@@ -17,9 +17,11 @@ approve or reject a stage on the owner's behalf.
 
 ## Who runs what
 
-- Owner only: `npm login`, then `npm stage approve <id>` or `npm stage reject <id>` under 2FA.
+- Owner only: `npm login` (manual and interactive, required even when the package is already published;
+  the token is temporary and may be expired), then `npm stage approve <id>` or `npm stage reject <id>`
+  under 2FA.
 - Agent: everything else, reporting the evidence for each step.
-- On `E401`, stop and ask the owner to run `npm login`. Never ask for, store or type a token.
+- On `E401`, stop and ask the owner to run `npm login` manually. Never ask for, store or type a token.
 
 ## Preconditions
 
@@ -40,8 +42,9 @@ publish` does not repeat it.
 ## Already published
 
 `0.1.0` was published on 2026-12-15; the trusted publisher for this repository and `release.yml` is
-configured and the placeholder stage was rejected. Later releases start at Steps. Never stage a
-placeholder version again.
+configured and the placeholder stage was rejected. Later releases start at Steps. Publishing a later
+version still needs the owner's fresh manual `npm login` before reviewing and approving the stage
+(the npm token is temporary). Never stage a placeholder version again.
 
 ## Steps
 
@@ -56,7 +59,8 @@ placeholder version again.
    `npm stage download <id>` into a scratch directory, `tar -tzf` the tarball, and compare its `sha1`
    with the `shasum` printed by `npm stage list`. The packed set must be the 8 files of the gate.
 4. **Owner approves or rejects under 2FA**, only once the stage reads `staged` — not `validating`. An
-   unapproved candidate still occupies the semver slot.
+   unapproved candidate still occupies the semver slot. If `npm whoami` or the stage commands return
+   `E401`, the owner runs `npm login` manually first; the login is per-session and its token is temporary.
 5. **Verify.** `npm view gentle-pi-orca-status@X.Y.Z version dist.integrity dist.attestations`. There is
    no `bin` to probe: install a scratch session with `gentle-shell install gentle-pi-orca-status`
    (standalone) or `pi install gentle-pi-orca-status` (Gentle Shell on top of your main pi), or inspect
