@@ -70,6 +70,21 @@ version still needs the owner's fresh manual `npm login` before reviewing and ap
    `gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASE_NOTES.md`, then delete the file.
    Record the commit and `dist.integrity` in the notes.
 
+## Waiting on CI and the release workflow
+
+- Never wrap a wait in an unbounded `until`/`while`/`sleep` loop. Every wait carries a hard deadline
+  (`timeout 900 gh run watch "$RUN" --exit-status`) and exits non-zero when it expires; a background
+  job that never exits is a bug and is stopped with `job_stop`.
+- `gh run list --commit` matches a full SHA: a short SHA returns nothing, and an `until` loop around
+  it never ends. Resolve the full SHA with `git rev-parse HEAD`, or take the newest run of the
+  workflow, and verify its `headSha` equals that full SHA before watching.
+- If the run has not appeared yet, retry a bounded number of times (`for i in $(seq 1 20)`) and fail
+  if still empty; never retry forever.
+- CI for the release commit: resolve the run id, confirm `headSha`, then
+  `timeout 900 gh run watch "$RUN" --exit-status`.
+- Release run after the tag push: `gh run list --workflow release.yml --limit 1 --json databaseId,headSha,status`,
+  confirm the `headSha` is the tag commit, then `timeout 1200 gh run watch "$RUN" --exit-status`.
+
 ## Failure and rollback
 
 - A published version is immutable. A defect is fixed in the next patch, never unpublished; `npm
