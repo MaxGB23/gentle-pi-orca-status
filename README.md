@@ -118,10 +118,10 @@ tarball or the README changes. Commits are conventional, one logical change each
 
 ## 🌐 Community
 
-Listed in the [pi packages gallery](https://pi.dev/packages/gentle-pi-orca-status). The repository
-topics include `gentle-shell-package` for [Gentle Hub](https://gentlemanprogramming.com/gentle-hub/)
-discovery; the Gentle Hub snapshot read before 0.1.0 was published (2026-12-12) had no entry yet and
-discovery is eventual.
+Listed in the [pi packages gallery](https://pi.dev/packages/gentle-pi-orca-status) and in
+[Gentle Hub](https://gentlemanprogramming.com/gentle-hub/?q=gentle-pi-orca-status),
+discovered via the repository's `gentle-shell-package` topic as an extension (first seen in
+the hub snapshot on 2026-12-16).
 
 ## ⚖️ Non-affiliation
 
