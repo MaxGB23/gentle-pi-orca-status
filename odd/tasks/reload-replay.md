@@ -22,7 +22,10 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
 | ID | Spec | Route | Commit / evidence |
 |---|---|---|---|
 | T1 | S1, S2, S3, S4 | inline — one work-unit commit: identity-preserving release in `src/index.ts` + reload regression test in `test/extension.test.mjs` + README/docs wording (`CONTRIBUTING.md:21-22`: tests and docs in the same commit) | `685916c` — `fix(reload): hand back the host row with its identity in both orders` |
-| T2 | S1-S4 | inline — closeout gates, PR with `Closes #5`, issue closed on merge, ledger record | closeout snapshot + `docs(odd): record J3 closeout adjudication for reload replay` |
+| T2 | S1-S4 | inline — closeout gates, PR with `Closes #5`, issue closed on merge, ledger record, native RDD review before merge | closeout snapshot `61de532` + `docs(odd): record J3 closeout adjudication for reload replay` |
+| J1 | — | PAIR plan checkpoints (rounds 1 and 2) | plan `6666dc5`, revised `10a419c`, round 2 record `614801e` |
+| J2 | — | PAIR PR #22 body | body freeze `05f5dbce…` (`685916c` head); corrected copy `ab3894bc…` |
+| J3 | — | SINGLE closing audit on `61de532` | `docs(odd): record J3 closeout adjudication for reload replay` (this record commit) |
 
 ## Claims
 
@@ -45,13 +48,15 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   The host's raw status carries `app: "pi"` (`config.js:490` APP_NAME; reporter at
   `program-status-reporter.js:100`), and gentle-pi's wrapper stamps `gentle-shell` on the way to the
   terminal.
-- **C4** — current teardown path: `release()` is `src/index.ts:111-126`; `resetSession()` calls
-  `release()` before `cleanup()` (`src/index.ts:129-148`, `release()` at `:130`, `cleanup?.()` at
-  `:147`); `publisher` calls `tui.terminal.setProgramStatus(status)` dynamically (`src/index.ts:203`);
-  the seam restores only when it is still outermost (`src/seam.ts:67-75`, guard at `:73`).
-  In the `[identity, orca]` load order gentle-pi is the inner wrapper and `clearExtensionWidgets`
-  disposes it first (`interactive-mode.js:2073-2075`), so its wrapper is already inactive
-  (`gentle-program-identity.ts:13,28-35`) when our outer seam's `release()` runs.
+- **C4** — (citations are pre-T1 line numbers at the plan freeze `6666dc5`; post-change anchors at the
+  `61de532` snapshot are listed below C7) current teardown path: `release()` is `src/index.ts:111-126`;
+  `resetSession()` calls `release()` before `cleanup()` (`src/index.ts:129-148`, `release()` at
+  `:130`, `cleanup?.()` at `:147`); `publisher` calls `tui.terminal.setProgramStatus(status)`
+  dynamically (`src/index.ts:203`); the seam restores only when it is still outermost
+  (`src/seam.ts:67-75`, guard at `:73`). In the `[identity, orca]` load order gentle-pi is the inner
+  wrapper and `clearExtensionWidgets` disposes it first (`interactive-mode.js:2073-2075`), so its
+  wrapper is already inactive (`gentle-program-identity.ts:13,28-35`) when our outer seam's `release()`
+  runs.
 - **C5** — reproduction with a realistic host status (`app: "pi"`), fake terminal caching
   `programStatus`, fake identity extension with the same install/dispose replay as C3, widget disposal
   in insertion order, `session_shutdown`, fresh extensions, `session_start` (scratch scripts in the
@@ -76,12 +81,16 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   A temp copy with `release()` disabled (and the prototype's identity overlay absent) still shows
   order-dependent survival: `[identity, orca]` leaves `working: 2 subagents` cached after reload while
   `[orca, identity]` leaves host done — so the regression test must fail when `release()` is disabled.
-- **C7** — stale docs sweep: `README.md:54-59` says load order matters and the case is "not mitigated in
-  code"; `docs/state-model.md:71` is the `clear`/replay bullet (line 72 is the plain-pi bullet);
-  `docs/architecture.md:45` says the wrapper "must be installed after gentle-pi's own extension";
-  `docs/claim-audit.md:100` carries the same "must be installed after gentle-pi's extension" sentence;
-  `docs/verification.md:91-93` notes the install-order assumption; `odd/tasks/pi-orca-status.md:488-489`
-  records it as "not changed".
+- **C7** — stale docs sweep (pre-T1 line numbers at `6666dc5`; post-change anchors at `61de532`:
+  `src/index.ts:134` `release`, `:145` cached-app overlay, `:153` `resetSession`, `:228` `publisher`;
+  `README.md:54-58`; `docs/state-model.md:71` clear, `:72` reload bullet, `:73` plain pi;
+  `docs/architecture.md:45`; `docs/claim-audit.md:100`; `docs/verification.md:91-95`;
+  `odd/tasks/pi-orca-status.md` reload section): `README.md:54-59` says load order matters and the case
+  is "not mitigated in code"; `docs/state-model.md:71` is the `clear`/replay bullet (line 72 is the
+  plain-pi bullet); `docs/architecture.md:45` says the wrapper "must be installed after gentle-pi's own
+  extension"; `docs/claim-audit.md:100` carries the same "must be installed after gentle-pi's
+  extension" sentence; `docs/verification.md:91-93` notes the install-order assumption;
+  `odd/tasks/pi-orca-status.md:488-489` records it as "not changed".
 
 ## Acceptance
 
@@ -92,7 +101,9 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   both orders. Disabling `release()` makes the test fail in the `[identity, orca]` order. The same
   commit updates the docs listed in S3/C7 and the README test count.
 - T2: parent runs `npm test`, `npm run typecheck`, `npm run check:sensitive`, `npm pack --dry-run`;
-  PR opens with `Closes #5`; J2 on the PR body, J3 on the closeout record, native RDD review.
+  PR opens with `Closes #5`; J2 on the PR body, J3 on the closeout record, native RDD review. At the
+  `61de532` snapshot the native RDD review is still pending; it runs after this closeout record and its
+  outcome is recorded in the ledger and PR before merge.
 
 ## Adjudication — J1 round 1
 
@@ -119,6 +130,19 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   judged round, per protocol cap; the correction changes only a measured count, not design).
 - No rows deferred.
 
+## Adjudication — J3 closing audit
+
+- Round: `j3-reload-replay` · checkpoint J3 · mode `SINGLE` · artifact `61de532:odd/tasks/reload-replay.md`
+  blob `1ab76bd3056ee8348cc940bcf8fe51709bb5e18b`; questions asked 6; rows returned A=6.
+- All rows confirmed by the parent and corrected: JD-A-001 added J1/J2/J3 checkpoint rows to the task
+  table; JD-A-002 marked C4/C7 citations as `6666dc5` pre-T1 with `61de532` post-change anchors;
+  JD-A-003 gates pinned to the frozen snapshot `61de532` in ledger/PR body (the uncommitted human edit
+  to `docs/install-local.md` is disclosed and excluded); JD-A-004 replaced the ledger placeholder with
+  A=4, B=2; JD-A-005 disclosed the uncommitted `docs/install-local.md` edit (not part of this PR);
+  JD-A-006 states the native RDD review is pending at the snapshot and runs before merge.
+- No row deferred. `docs/install-local.md` remains the human's uncommitted edit, untouched by this
+  branch.
+
 ## Log
 
 - **L1** (issue #5, 2026-12-15, verbatim title/expected): "fix: the row must survive /reload when
@@ -139,3 +163,8 @@ Branch `feat/reload-replay`; closes issue #5 in the 0.2.0 batch. Plan before the
   `a72bda2`. J2 PAIR on PR #22 body (freeze `sha256:05f5dbce…`) returned A=4, B=2 rows, all confirmed
   and corrected (ledger sweep + `a72bda2`, fake identity-extension qualifier, live-pane caveat, and
   parent-run attribution). Review `odd/tasks/reload-replay.md` / `.judge/j2-reload-replay/`.
+- **L7** (J3 closing audit, 2026-12-15): 6 questions, 6 rows (A=6), all confirmed and corrected as
+  recorded above; parent gates at `61de532`: `npm test` 97/97/0/0, `typecheck` exit 0,
+  `check:sensitive` 43 files clean (1 skipped), `npm pack --dry-run` 8 files 13.9 kB (run with the
+  human's uncommitted `docs/install-local.md` edit present in the worktree; that file is not part of
+  this PR). Issue #5 is OPEN and closes on the merge of PR #22; native RDD review pending.
