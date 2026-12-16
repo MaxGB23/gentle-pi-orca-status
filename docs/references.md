@@ -3,7 +3,8 @@
 Every claim this project depends on is **version-bound**. This file exists so that a future upgrade
 can be checked against reality in minutes instead of re-deriving the whole investigation.
 
-Verified on **2026-12-06** against: Orca 1.4.274 (Windows), pi 1.8.0, gentle-pi 5.1.0.
+First verified on **2026-12-06** against: Orca 1.4.274 (Windows), pi 1.8.0, gentle-pi 5.1.0; the pi and
+gentle-pi rows were re-read on 2026-12-14 as noted below.
 
 **Supported floor: Orca 1.4.x.** The rows below were re-read on **2026-12-07** from the build installed on
 this machine, **1.4.292**, and that build is the only one whose line numbers are reproducible here: the
@@ -67,7 +68,7 @@ install cannot supply.
 | Subagent tasks are persisted per task under `<agentHome>/gentle-agents/tasks/<id>.json` | `extensions/gentle-agents.ts:1193,1206`; root from `lib/agents-history.ts:18-19`; finished set in `lib/agents-protocol.ts:21` |
 | Presence exposes queue counts `{running,queued,waiting,finished}` | `lib/orchestrator-presence.ts:47-52`; derived from task statuses at `:487-491`, so this source overlaps subagents instead of adding jobs |
 | Job snapshot entries differ while running | `extensions/gentle-agents.ts:2014-2017`: running entries carry `{id,label,explicitLabel,kind,startedAt}` only; `status`, `endedAt` and `exitCode` appear after they finish |
-| pi core has no job subsystem | Grep of pi 1.8.0 `dist/**/*.d.ts` for jobs: no matches |
+| pi core has no job subsystem | Grep of pi 1.8.0, re-checked 2026-12-14 against pi 1.9.0/1.10.0 `dist/**/*.d.ts` for jobs: no matches |
 
 ## External documentation
 

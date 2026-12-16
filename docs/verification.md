@@ -7,7 +7,7 @@ database, so both the defect and the fix are readable as rows. Screenshots are n
 
 1. Snapshot the database (never read it in place while Orca holds it open).
 2. Reproduce: end a turn with a live background subagent or job. Expect `state: "done"` — that is RED.
-3. Install the extension, restart, repeat. Expect a non-terminal `state` plus a `msg` — that is GREEN.
+3. Install the extension, restart, repeat. Expect a non-terminal `state` — that is GREEN; whether a `msg` is persisted is listed in the table below as not yet observed.
 4. Compare the two snapshots; keep both as evidence in the task log.
 
 ## Snapshot recipe
@@ -48,7 +48,7 @@ the `value` JSON, not in columns. A `row` prints as `agentType<TAB>state<TAB>bou
 |---|---|---|---|
 | `payload.state` | Row state | `done` with work pending | `working` (or `blocked`) |
 | `payload.mainAgent.state` | Same, nested | `done` | `working` |
-| `payload.msg` | Free-text detail | absent | counts, e.g. "2 subagents". **Not yet observed:** every row read on this machine was written by a host that publishes no message, so the four stored entries carry `state`, `prompt`, `agentType` and `mainAgent` and no `msg` key. Whether Orca persists a message is answered by the first GREEN run, not assumed here. |
+| `payload.msg` | Free-text detail | absent | counts, e.g. "2 subagents". **Not yet observed persisted:** the four stored rows read on 2026-12-14 predate the extension and carry `state`, `prompt`, `agentType` and `mainAgent` with no `msg` key. Whether Orca persists a message is left to a fresh GREEN database capture, not assumed here. |
 | `payload.agentType` | Harness identity | `gentle-shell` | `gentle-shell` (must not change) |
 | `payload.sessionBoundary` | Turn boundary marker | may be `true` | unchanged |
 
@@ -124,7 +124,8 @@ instead of being one, so a real session registered nothing while every unit test
   loading extensions with "No API key found for the selected model", because the isolated directory
   holds no credentials. Copying `auth.json` into it would hand around a private credential file, which
   this repository does not do. The plain-pi no-op is therefore covered by its unit test
-  (`test/extension.test.mjs`, case h) and by the owner-run procedure below, not by a headless run here.
+  (`test/extension.test.mjs`, case h) and by the owner-run procedure in
+  [docs/install-local.md](https://github.com/MaxGB23/gentle-pi-orca-status/blob/main/docs/install-local.md), not by a headless run here.
 - **No TTY means no widget factory**, so the seam is never installed in `-p` mode. Any run that proves
   the seam's effect must be interactive.
 - The four stored rows on this machine were written before this package existed; they are a schema

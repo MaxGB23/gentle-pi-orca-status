@@ -140,7 +140,7 @@ Citation accuracy is reported here because every row is version-mismatched again
 | Comments inside those files | Stripped by the bundler in the shipped bundles |
 | External URLs (program-status spec, plugin manifest, plugin-isolated-frames, packages, CONTRIBUTING) | Not fetched; they would need the network |
 | Live `last-status.db` content and freshness | **Resolved 2026-12-14**: the recipe ran against a live snapshot and the schema held. What stays unverified is only the five shipped files, not the database |
-| gentle-pi 5.1.0 npm release vs the locally packed main tarball | No release history ships in the package |
+| gentle-pi 5.1.0 npm release vs the locally packed main tarball | **Resolved 2026-12-14:** npm publishes gentle-pi 5.3.0; 5.1.0 was a locally packed main tarball |
 
 ## Open questions, after the evidence
 
@@ -148,23 +148,26 @@ Citation accuracy is reported here because every row is version-mismatched again
 |---|---|
 | **Q1** Does our correction race pi's reporter at settle? | **Answered, and the premise was wrong.** No race: ordering is deterministic. Extensions run first, the reporter second, so a publish-on-event implementation always loses and a wrapper always wins. Only the *delivery* measurement remains |
 | **Q2** Which child states keep a row non-terminal? | **Answered.** The rollup predicate that holds a row open tests `working` and `waiting`; the projector's state mapper returns `working`, `blocked`, `waiting` or `idle`, and `null` for `done` and `error`, which drops them. Note these are two different state sets: the subagent snapshot enum has no `done` or `error`, so the mapper is not reading snapshot records |
-| **Q3** Phase 2: per-child records | **Newly blocked.** pi's emitter supports the root record only (`ProgramStatus` has no `id`, no `progress`). Per-child rows cannot come from pi's OSC path; the phase needs a different channel or an Orca-side change |
+| **Q3** Phase 2: per-child records | **Answered: blocked, out of scope (D11).** pi's emitter supports the root record only (`ProgramStatus` has no `id`, no `progress`). Per-child rows cannot come from pi's OSC path; the phase needs a different channel or an Orca-side change |
 | **Q4** Does `orca-agent-status.ts` interfere? | **Answered: yes.** It is installed and loaded in this pi home, contrary to the documents' parenthetical |
 
 ## New open questions
 
-- **Q5** Which build does the package support? The documents cite 1.4.274, the machine runs 1.4.292,
-  and the 1.4.274 sources are gone. The claims above are re-aimed at 1.4.292; supporting 1.4.274 as a
-  floor needs its own evidence.
+- **Q5** Which build does the package support? **Decided by D10:** support Orca 1.4.x with 1.4.292 as the
+evidence build; 1.4.274 stays history because its sources are gone.
 - **Q6** What recovers the five unreadable Orca files? **Answer changed 2026-12-14.** The runtime does
   not need them: Orca is running and writing rows now, because the bundler inlined that code into the
   packed chunks. A reinstall would only restore line numbers for five citations, and it would overwrite
   `%APPDATA%\orca\agent-hooks` and the daemon-host profiles — real cost, no functional gain. Cheaper
   route for the behaviour claims: read the upstream tag. Line numbers from a build nobody can reproduce
   stay labelled unverifiable.
-- **Q7** Does the plan keep phase 2 at all, given Q3?
+- **Q7** Does the plan keep phase 2 at all, given Q3? **Answered by D11:** phase 2 is out of scope until
+  it has its own evidence.
 - **Q8** The wrapper must load after gentle-pi's extensions and reproduce its gating. Is that ordering
-  guaranteed by `pi install` alone, or does it need an explicit dependency?
+  guaranteed by `pi install` alone, or does it need an explicit dependency? **Answered by the 2026-12-14
+  drift check below and the #5 fix:** gentle-pi's wrapper does not clobber a later-installed outer
+  wrapper, and both load orders are regression-tested (`test/extension.test.mjs` case (ah)); no
+  explicit ordering dependency is needed.
 
 ## Drift check, 2026-12-14
 

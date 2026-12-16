@@ -1,8 +1,8 @@
 # Local install and the real-pane test
 
 The scenario this exists to settle: a real gentle-shell session inside Orca, with real background
-work, on a machine where nobody is watching a test suite. If the row behaves here, a release is worth
-considering; if it does not, the earlier evidence was worth exactly what it cost.
+work, on a machine where nobody is watching a test suite. If the row behaves here, the install is doing
+its job; if it does not, the earlier evidence was worth exactly what it cost.
 
 ## What you need
 
@@ -13,11 +13,14 @@ considering; if it does not, the earlier evidence was worth exactly what it cost
 ## Install
 
 ```bash
-gentle-shell install /m/extensions/gentle-pi-orca-status     # standalone: local directory, resolved, not copied
-# or, from inside the checkout:
-gentle-shell install .
+# from inside the checkout (the directory is resolved, not copied, so edits are live after /reload):
+gentle-shell install .     # standalone Gentle Shell
 
-pi install /m/extensions/gentle-pi-orca-status               # Gentle Shell on top of your main pi
+pi install .               # Gentle Shell on top of your main pi
+
+# or by path, from anywhere:
+gentle-shell install /path/to/gentle-pi-orca-status
+pi install /path/to/gentle-pi-orca-status
 ```
 
 The command depends on how Gentle Shell is installed: a standalone installation keeps its own agent home
@@ -58,7 +61,7 @@ row that changes identity is a failure of the whole design, not a cosmetic issue
 If the row does the right thing but you want to see the exact objects:
 
 ```bash
-ORCA_STATUS_PROBE="$TEMP/orca-forwarded.jsonl" \
+ORCA_STATUS_PROBE=/c/Users/<user>/AppData/Local/Temp/orca-forwarded.jsonl \
   pi -e ./tools/probe-status.mjs -e ./src/index.ts
 ```
 
@@ -74,6 +77,6 @@ flags.
 - Nothing in the log: the package writes at most one line, and only when it refuses to load.
 
 Known limits to keep in mind while judging: the counts message has not been observed reaching Orca's
-database (the stored rows carry state and identity, not our message); the revert needs a bus event, so a
-noop; and a gentle-pi older than 5.1.0 loads as a silent
+database (the stored rows carry state and identity, not our message); the revert needs a bus event to
+fire; and a gentle-pi older than 5.1.0 loads as a silent
 no-op rather than a loud failure.
