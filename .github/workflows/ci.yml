@@ -20,6 +20,12 @@ jobs:
         node:
           - 22
           - 24
+        # One macOS job only: it adds what the other two cannot cover (case-insensitive
+        # APFS, BSD userland and arm64). A second leg adds no new signal and does add
+        # macOS queue time to every run.
+        include:
+          - os: macos-latest
+            node: 24
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
